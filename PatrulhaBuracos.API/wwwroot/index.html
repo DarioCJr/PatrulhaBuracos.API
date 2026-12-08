@@ -1,0 +1,417 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Account access</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 2rem 1rem;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, #eef2ff, #f8fafc);
+            color: #1e293b;
+            font-family: system-ui, Arial, sans-serif;
+        }
+
+        .card {
+            width: min(100%, 440px);
+            padding: 2rem;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            box-shadow: 0 18px 45px rgba(15, 23, 42, 0.1);
+        }
+
+        h1 {
+            margin: 0 0 0.4rem;
+            font-size: 1.7rem;
+        }
+
+        .intro {
+            margin: 0 0 1.5rem;
+            color: #64748b;
+            line-height: 1.5;
+        }
+
+        .tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.4rem;
+            padding: 0.3rem;
+            margin-bottom: 1.5rem;
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+
+        .tab {
+            padding: 0.7rem;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #475569;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+            .tab.active {
+                background: #fff;
+                color: #4338ca;
+                box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+            }
+
+        .field {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.8rem 0.9rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            background: #fff;
+            color: #1e293b;
+            font: inherit;
+        }
+
+            input:focus {
+                outline: none;
+                border-color: #4f46e5;
+                box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+            }
+
+        .primary-button,
+        .secondary-button {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            border: 0;
+            border-radius: 9px;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .primary-button {
+            margin-top: 0.3rem;
+            background: #4f46e5;
+            color: #fff;
+        }
+
+            .primary-button:hover {
+                background: #4338ca;
+            }
+
+        .secondary-button {
+            margin-top: 0.75rem;
+            background: #eef2ff;
+            color: #4338ca;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #status {
+            min-height: 1.4rem;
+            margin: 1rem 0 0;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+            #status.success {
+                color: #15803d;
+            }
+
+            #status.error {
+                color: #b91c1c;
+            }
+
+        #sessionPanel {
+            display: none;
+            margin-top: 1.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid #e2e8f0;
+        }
+
+            #sessionPanel p {
+                color: #64748b;
+                font-size: 0.9rem;
+            }
+    </style>
+</head>
+
+<body>
+    <main class="card">
+        <h1>Welcome</h1>
+        <p class="intro">Sign in to your account or create a new one.</p>
+
+        <div class="tabs" role="tablist" aria-label="Account options">
+            <button class="tab active" id="loginTab" type="button" role="tab"
+                    aria-selected="true">
+                Log in
+            </button>
+            <button class="tab" id="registerTab" type="button" role="tab"
+                    aria-selected="false">
+                Register
+            </button>
+        </div>
+
+        <form id="accountForm">
+            <div class="field">
+                <label for="username">Username</label>
+                <input id="username" name="Username" type="text"
+                       autocomplete="username" required>
+            </div>
+
+            <div class="field" id="emailField" hidden>
+                <label for="email">Email</label>
+                <input id="email" name="Email" type="email"
+                       autocomplete="email">
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" name="Password" type="password"
+                       autocomplete="current-password" required>
+            </div>
+
+            <button class="primary-button" id="submitButton" type="submit">
+                Log in
+            </button>
+        </form>
+
+        <p id="status" role="status" aria-live="polite"></p>
+
+        <section id="sessionPanel" aria-label="Signed-in session">
+            <strong>Signed in</strong>
+            <p id="expirationText"></p>
+            <button class="secondary-button" id="refreshButton" type="button">
+                Refresh token
+            </button>
+            <button class="secondary-button" id="logoutButton" type="button">
+                Log out
+            </button>
+        </section>
+    </main>
+
+    <script>const form = document.getElementById("accountForm");
+    const loginTab = document.getElementById("loginTab");
+    const registerTab = document.getElementById("registerTab");
+    const emailField = document.getElementById("emailField");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const submitButton = document.getElementById("submitButton");
+    const status = document.getElementById("status");
+    const sessionPanel = document.getElementById("sessionPanel");
+    const expirationText = document.getElementById("expirationText");
+    const refreshButton = document.getElementById("refreshButton");
+
+    let mode = "login";
+    let accessToken = null;
+    let refreshToken = null;
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      const registering = mode === "register";
+
+      loginTab.classList.toggle("active", !registering);
+      registerTab.classList.toggle("active", registering);
+      loginTab.setAttribute("aria-selected", String(!registering));
+      registerTab.setAttribute("aria-selected", String(registering));
+
+      emailField.hidden = !registering;
+      emailInput.required = registering;
+      passwordInput.autocomplete = registering
+        ? "new-password"
+        : "current-password";
+      submitButton.textContent = registering ? "Create account" : "Log in";
+
+      setStatus("");
+    }
+
+    function setStatus(message, type = "") {
+      status.textContent = message;
+      status.className = type;
+    }
+
+    function getProperty(object, lowerCaseName, upperCaseName) {
+      return object?.[lowerCaseName] ?? object?.[upperCaseName];
+    }
+
+    async function readResponse(response) {
+      const text = await response.text();
+
+      if (!text) return null;
+
+      try {
+        return JSON.parse(text);
+      } catch {
+        return text;
+      }
+    }
+
+    function messageFrom(data, fallback) {
+      if (typeof data === "string") return data;
+
+      return data?.message
+        ?? data?.Message
+        ?? data?.title
+        ?? fallback;
+    }
+
+    loginTab.addEventListener("click", () => setMode("login"));
+    registerTab.addEventListener("click", () => setMode("register"));
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      submitButton.disabled = true;
+      setStatus(mode === "login" ? "Signing in…" : "Creating account…");
+
+      const username = form.elements.Username.value.trim();
+      const password = form.elements.Password.value;
+
+      const payload = mode === "login"
+        ? { Username: username, Password: password }
+        : {
+            Username: username,
+            Email: form.elements.Email.value.trim(),
+            Password: password
+          };
+
+      const endpoint = mode === "login"
+        ? "/Account/Login"
+        : "/Account/Register";
+
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await readResponse(response);
+
+        if (!response.ok) {
+          throw new Error(messageFrom(data, `Request failed (${response.status}).`));
+        }
+
+        if (mode === "register") {
+          setStatus(
+            messageFrom(data, "Account created. You can now log in."),
+            "success"
+          );
+          setMode("login");
+          form.elements.Username.value = username;
+          passwordInput.value = "";
+          return;
+        }
+
+        accessToken = getProperty(data, "token", "Token");
+        refreshToken = getProperty(data, "refreshToken", "RefreshToken");
+
+        if (!accessToken || !refreshToken) {
+          throw new Error("The login response did not include both tokens.");
+        }
+
+        form.hidden = true;
+        document.querySelector(".tabs").hidden = true;
+        sessionPanel.style.display = "block";
+
+        const expiration = getProperty(data, "expiration", "Expiration");
+        expirationText.textContent = expiration
+          ? `Access token expiration: ${new Date(expiration).toLocaleString()}`
+          : "You are signed in.";
+        setStatus("Login successful.", "success");
+      } catch (error) {
+        setStatus(error.message || "Something went wrong.", "error");
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+
+    refreshButton.addEventListener("click", async () => {
+      if (!accessToken || !refreshToken) {
+        setStatus("No active token pair is available.", "error");
+        return;
+      }
+
+      refreshButton.disabled = true;
+      setStatus("Refreshing token…");
+
+      try {
+        const response = await fetch("/Account/Refresh-token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            AccessToken: accessToken,
+            RefreshToken: refreshToken
+          })
+        });
+
+        const data = await readResponse(response);
+
+        if (!response.ok) {
+          throw new Error(messageFrom(data, `Refresh failed (${response.status}).`));
+        }
+
+        accessToken = getProperty(data, "accessToken", "AccessToken");
+        refreshToken = getProperty(data, "refreshToken", "RefreshToken");
+
+        if (!accessToken || !refreshToken) {
+          throw new Error("The refresh response did not include both tokens.");
+        }
+
+        setStatus("Token refreshed successfully.", "success");
+      } catch (error) {
+        setStatus(error.message || "Could not refresh the token.", "error");
+      } finally {
+        refreshButton.disabled = false;
+      }
+    });
+
+    document.getElementById("logoutButton").addEventListener("click", () => {
+      accessToken = null;
+      refreshToken = null;
+
+      form.reset();
+      form.hidden = false;
+      document.querySelector(".tabs").hidden = false;
+      sessionPanel.style.display = "none";
+
+      setMode("login");
+      setStatus("Logged out.", "success");
+    });
+
+    // Example for calling a protected endpoint:
+    async function callProtectedApi(url) {
+      if (!accessToken) {
+        throw new Error("Log in first.");
+      }
+
+      return fetch(url, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`
+        }
+      });
+    }
+
+    // Example:
+    // const response = await callProtectedApi("/api/your-protected-endpoint");</script>
+</body>
+</html>

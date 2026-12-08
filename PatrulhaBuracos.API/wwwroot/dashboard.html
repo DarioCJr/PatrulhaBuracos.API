@@ -1,0 +1,609 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gerenciar formulários</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 2rem 1rem;
+            background: #f1f5f9;
+            color: #1e293b;
+            font-family: system-ui, Arial, sans-serif;
+            
+        }
+
+        main {
+            width: min(100%, 1100px);
+            margin: 0 auto;
+        }
+
+        .card {
+            padding: 1.5rem;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+
+        }
+
+        h1, h2 {
+            margin-top: 0;
+        }
+
+        .muted {
+            color: #64748b;
+        }
+
+        form {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+        }
+
+        .login-form {
+            max-width: 480px;
+            
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .full {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.7rem 0.8rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font: inherit;
+        }
+
+            input:focus {
+                outline: 2px solid #c7d2fe;
+                border-color: #4f46e5;
+            }
+
+        button {
+            padding: 0.7rem 1rem;
+            border: 0;
+            border-radius: 8px;
+            background: #4f46e5;
+            color: #fff;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+            button:hover {
+                background: #4338ca;
+            }
+
+            button.secondary {
+                background: #475569;
+            }
+
+            button.danger {
+                background: #b91c1c;
+            }
+
+            button.small {
+                padding: 0.45rem 0.65rem;
+                margin: 0.15rem;
+            }
+
+            button:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+            }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        #status {
+            min-height: 1.4rem;
+            margin: 1rem 0;
+        }
+
+            #status.error {
+                color: #b91c1c;
+            }
+
+            #status.success {
+                color: #15803d;
+            }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            white-space: nowrap;
+        }
+
+        th, td {
+            padding: 0.8rem;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background: #f8fafc;
+        }
+
+        dialog {
+            width: min(100% - 2rem, 650px);
+            padding: 1.5rem;
+            border: 0;
+            border-radius: 14px;
+            box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
+        }
+
+            dialog::backdrop {
+                background: rgba(15, 23, 42, 0.5);
+            }
+
+        .dialog-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+        }
+
+        #loginPanel {
+            width: min(100%, 460px);
+            margin: min(8vh, 70px) auto 0;
+        }
+
+            #loginPanel .login-form {
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+                max-width: none;
+            }
+
+                #loginPanel .login-form .field,
+                #loginPanel .login-form .full {
+                    width: 100%;
+                    margin: 0;
+                }
+
+                #loginPanel .login-form input,
+                #loginPanel .login-form button {
+                    width: 100%;
+                }
+
+
+        @media (max-width: 650px) {
+            form {
+                grid-template-columns: 1fr;
+            }
+
+            .full {
+                grid-column: auto;
+            }
+
+            .toolbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+            #loginPanel {
+                margin-top: 1rem;
+                padding: 1.25rem;
+            }
+    </style>
+</head>
+<body>
+    <main>
+        <section id="loginPanel" class="card">
+            <h1>Área administrativa</h1>
+            <p class="muted">Entre com uma conta que tenha a role Admin.</p>
+
+            <form id="loginForm" class="login-form">
+                <div class="field full">
+                    <label for="username">Usuário</label>
+                    <input id="username" name="Username" autocomplete="username" required>
+                </div>
+
+                <div class="field full">
+                    <label for="password">Senha</label>
+                    <input id="password" name="Password" type="password"
+                           autocomplete="current-password" required>
+                </div>
+
+                <button class="full" type="submit">Entrar</button>
+            </form>
+        </section>
+
+        <section id="adminPanel" class="card" hidden>
+            <div class="toolbar">
+                <div>
+                    <h1>Formulários cadastrados</h1>
+                    <p class="muted">Visualize, crie, edite ou exclua registros.</p>
+                </div>
+                <div class="toolbar-actions">
+                    <button id="reloadButton" type="button" class="secondary">Atualizar</button>
+                    <button id="logoutButton" type="button" class="secondary">Sair</button>
+                </div>
+            </div>
+
+            <button id="newButton" type="button">Novo formulário</button>
+            <p id="status" role="status" aria-live="polite"></p>
+
+            <div class="toolbar">
+                <span id="pageInfo">Page 1</span>
+                <div class="toolbar-actions">
+                    <button id="previousPageButton" type="button" class="secondary">Previous</button>
+                    <button id="nextPageButton" type="button" class="secondary">Next</button>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Id</th>
+                            <th>Endereço</th>
+                            <th>Arquivo</th>
+                            <th>E-mail</th>
+                            <th>Contato</th>
+                            <th>Data</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="formsBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <dialog id="formDialog">
+        <h2 id="dialogTitle">Novo formulário</h2>
+
+        <form id="recordForm">
+            <input type="hidden" name="Id">
+
+            <div class="field">
+                <label for="endereco">Endereço</label>
+                <input id="endereco" name="Endereco" maxlength="80" required>
+            </div>
+
+            <div class="field">
+                <label for="arquivo">Arquivo</label>
+                <input id="arquivo" name="Arquivo" maxlength="300" required>
+            </div>
+
+            <div class="field">
+                <label for="email">E-mail</label>
+                <input id="email" name="Email" type="email" maxlength="80" required>
+            </div>
+
+            <div class="field">
+                <label for="numContato">Número de contato</label>
+                <input id="numContato" name="NumContato" maxlength="11" required>
+            </div>
+
+            <div class="dialog-actions full">
+                <button id="cancelButton" type="button" class="secondary">Cancelar</button>
+                <button type="submit">Salvar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script>const API_FORMS = "/Form";
+  const ADMIN_ROLE = "Admin";
+
+  const loginPanel = document.getElementById("loginPanel");
+  const adminPanel = document.getElementById("adminPanel");
+  const statusElement = document.getElementById("status");
+  const formsBody = document.getElementById("formsBody");
+  const formDialog = document.getElementById("formDialog");
+  const recordForm = document.getElementById("recordForm");
+
+  // Kept in memory; cleared when the page is reloaded or closed.
+  let accessToken = null;
+let records = [];
+let currentPage = 1;
+const pageSize = 10;
+
+  function setStatus(message, type = "") {
+    statusElement.textContent = message;
+    statusElement.className = type;
+  }
+
+  function decodeJwtPayload(token) {
+    const parts = token.split(".");
+    if (parts.length !== 3) throw new Error("Token JWT inválido.");
+
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const bytes = Uint8Array.from(atob(padded), char => char.charCodeAt(0));
+
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function hasAdminRole(token) {
+    const claims = decodeJwtPayload(token);
+
+    const roleClaim =
+      claims.role ??
+      claims.roles ??
+      claims["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"];
+
+    const roles = Array.isArray(roleClaim)
+      ? roleClaim
+      : roleClaim
+        ? [roleClaim]
+        : [];
+
+    return roles.includes(ADMIN_ROLE);
+  }
+
+  async function readResponse(response) {
+    const text = await response.text();
+    if (!text) return null;
+
+    try {
+      return JSON.parse(text);
+    } catch {
+      return text;
+    }
+  }
+
+  async function apiRequest(url, options = {}) {
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...options.headers,
+        Authorization: `Bearer ${accessToken}`
+      }
+    });
+
+    const data = await readResponse(response);
+
+    if (!response.ok) {
+      const message = typeof data === "string"
+        ? data
+        : data?.message ?? data?.title ?? `Erro HTTP ${response.status}`;
+
+      throw new Error(message);
+    }
+
+    return data;
+  }
+
+  document.getElementById("loginForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const button = form.querySelector("button[type=submit]");
+    button.disabled = true;
+
+    try {
+      const response = await fetch("/Account/Login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          Username: form.elements.Username.value.trim(),
+          Password: form.elements.Password.value
+        })
+      });
+
+      const data = await readResponse(response);
+
+      if (!response.ok) {
+        throw new Error("Login inválido ou não foi possível autenticar.");
+      }
+
+      const token = data?.token ?? data?.Token;
+      if (!token) throw new Error("A resposta de login não contém um access token.");
+
+      if (!hasAdminRole(token)) {
+        throw new Error("A conta autenticada não possui a role Admin.");
+      }
+
+      accessToken = token;
+      loginPanel.hidden = true;
+      adminPanel.hidden = false;
+      await loadForms();
+    } catch (error) {
+      loginPanel.hidden = false;
+      adminPanel.hidden = true;
+      alert(error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+async function loadForms() {
+    setStatus("Loading forms…");
+
+    const params = new URLSearchParams({
+        PageNumber: String(currentPage),
+        PageSize: String(pageSize)
+    });
+
+    try {
+        const data = await apiRequest(`/Form?${params}`);
+        const list = Array.isArray(data)
+            ? data
+            : data?.items ?? data?.data ?? data?.Items ?? data?.Data;
+
+        if (!Array.isArray(list)) {
+            console.error("Unexpected GET /Form response:", data);
+            throw new Error("The /Form response does not contain a forms list.");
+        }
+
+        records = list;
+        renderForms();
+
+        document.getElementById("pageInfo").textContent = `Page ${currentPage}`;
+        document.getElementById("previousPageButton").disabled = currentPage <= 1;
+        document.getElementById("nextPageButton").disabled = list.length < pageSize;
+
+        setStatus(`${records.length} form(s) on this page.`, "success");
+    } catch (error) {
+        console.error("Could not load forms:", error);
+        setStatus(error.message || "Error loading forms.", "error");
+    }
+}
+
+
+function makeCell(value) {
+    const cell = document.createElement("td");
+    cell.textContent = value == null ? "" : String(value);
+    return cell;
+}
+
+function renderForms() {
+    formsBody.replaceChildren();
+
+    for (const form of records) {
+        const row = document.createElement("tr");
+
+        row.append(
+            makeCell(form.id),
+            makeCell(form.endereco),
+            makeCell(form.arquivo),
+            makeCell(form.email),
+            makeCell(form.numContato),
+            makeCell(form.data ? new Date(form.data).toLocaleString() : "")
+        );
+
+        const actions = document.createElement("td");
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "Editar";
+        editButton.className = "small";
+        editButton.addEventListener("click", () => openEditDialog(form));
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "Excluir";
+        deleteButton.className = "small danger";
+        deleteButton.addEventListener("click", () => deleteForm(form.id));
+
+        actions.append(editButton, deleteButton);
+        row.append(actions);
+        formsBody.append(row);
+    }
+}
+
+  function openEditDialog(form = null) {
+    recordForm.reset();
+    recordForm.elements.Id.value = form?.id ?? "";
+    recordForm.elements.Endereco.value = form?.endereco ?? "";
+    recordForm.elements.Arquivo.value = form?.arquivo ?? "";
+    recordForm.elements.Email.value = form?.email ?? "";
+    recordForm.elements.NumContato.value = form?.numContato ?? "";
+
+    document.getElementById("dialogTitle").textContent =
+      form ? `Editar formulário #${form.id}` : "Novo formulário";
+
+    formDialog.showModal();
+  }
+
+  document.getElementById("newButton").addEventListener("click", () => {
+    openEditDialog();
+  });
+
+  document.getElementById("cancelButton").addEventListener("click", () => {
+    formDialog.close();
+  });
+
+  recordForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const id = recordForm.elements.Id.value;
+    const payload = {
+      Endereco: recordForm.elements.Endereco.value.trim(),
+      Arquivo: recordForm.elements.Arquivo.value.trim(),
+      Email: recordForm.elements.Email.value.trim(),
+      NumContato: recordForm.elements.NumContato.value.trim()
+    };
+
+    if (id) payload.Id = Number(id);
+    else payload.Data = new Date().toISOString();
+
+    try {
+      await apiRequest(id ? `${API_FORMS}/${encodeURIComponent(id)}` : API_FORMS, {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify(payload)
+      });
+
+      formDialog.close();
+      setStatus(id ? "Formulário atualizado." : "Formulário criado.", "success");
+      await loadForms();
+    } catch (error) {
+      setStatus(error.message, "error");
+    }
+  });
+
+  async function deleteForm(id) {
+    if (!confirm(`Excluir o formulário #${id}?`)) return;
+
+    try {
+      await apiRequest(`${API_FORMS}/${encodeURIComponent(id)}`, {
+        method: "DELETE"
+      });
+
+      setStatus("Formulário excluído.", "success");
+      await loadForms();
+    } catch (error) {
+      setStatus(error.message, "error");
+    }
+  }
+
+document.getElementById("previousPageButton").addEventListener("click", async () => {
+    if (currentPage > 1) {
+        currentPage--;
+        await loadForms();
+    }
+});
+
+document.getElementById("nextPageButton").addEventListener("click", async () => {
+    currentPage++;
+    await loadForms();
+});
+
+  document.getElementById("reloadButton").addEventListener("click", loadForms);
+
+  document.getElementById("logoutButton").addEventListener("click", () => {
+    accessToken = null;
+    records = [];
+    formsBody.replaceChildren();
+    adminPanel.hidden = true;
+    loginPanel.hidden = false;
+    document.getElementById("loginForm").reset();
+  });</script>
+</body>
+</html>
