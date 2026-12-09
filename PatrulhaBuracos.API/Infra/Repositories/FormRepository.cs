@@ -32,6 +32,18 @@ namespace Infra.Repositories
 
             return form;
         }
+        public object GetFormCoords(int id)
+        {
+            //var form = await _context.Forms.FindAsync(id);
+
+            var form = (
+                            from f in _context.Forms
+                            where f.Id == id
+                            select new {latitude = f.Latitude,
+                                        longitude = f.Longitude}).First();
+
+            return form;
+        }
         public Form Create(Form form)
         {
             _context.Forms.Add(form);

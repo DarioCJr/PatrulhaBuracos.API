@@ -9,9 +9,14 @@ namespace Entities
 {
     public class Form : Base
     {
+
         [Required]
         [StringLength(80)]
         public string Endereco { get; set; }
+        [Required]
+        public decimal Latitude { get; set; }
+        [Required]
+        public decimal Longitude { get; set; }
         [Required]
         [StringLength(300)]
         public string Arquivo { get; set; }

@@ -48,6 +48,12 @@ namespace PatrulhaBuracos.API.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("varchar(80)");
 
+                    b.Property<decimal>("Latitude")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal>("Longitude")
+                        .HasColumnType("decimal(65,30)");
+
                     b.Property<string>("NumContato")
                         .IsRequired()
                         .HasMaxLength(11)

@@ -10,6 +10,7 @@ namespace Interface
     {
         Task<IEnumerable<Form>> GetFormsAsync(FormParams formParams);
         Task<Form> GetFormAsync(int id);
+        object GetFormCoords(int id);
         Form Create(Form form);
         Form Update(Form form);
         Form Delete(int id);

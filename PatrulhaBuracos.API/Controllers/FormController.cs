@@ -48,6 +48,20 @@ namespace PatrulhaBuracos.API.Controllers
 
             return Ok(form);
         }
+        [HttpGet("/FormCoords/{id}", Name = "ObterFormCoords")]
+
+        public object GetCoords(int id)
+        {
+            
+            var form = _uof.FormRepository.GetFormCoords(id);
+
+            if (form is null)
+                throw new Exception("Id corresponde a nenhum formulario existente");
+
+            _uof.Commit();
+
+            return Ok(form);
+        }
 
         
         [HttpPost]
