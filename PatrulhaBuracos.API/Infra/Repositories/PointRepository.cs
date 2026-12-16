@@ -13,7 +13,7 @@ namespace PatrulhaBuracos.API.Infra.Repositories
         {
             _context = context;
         }
-        public Point GetPoint(int id)
+        public Point GetPoint(int? id)
         {
             var point = (
                 from p in _context.Points

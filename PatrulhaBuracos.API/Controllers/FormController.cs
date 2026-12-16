@@ -89,6 +89,15 @@ namespace PatrulhaBuracos.API.Controllers
 
             return Ok(geodata);
         }
+        //[Authorize]
+        [HttpGet("/Geodata/Filter", Name = "FiltrarGeodata")]
+        public async Task<ActionResult<IEnumerable<Geodata>>> FilterGeodata(
+            [FromQuery] GeodataDTO geofilter)
+        {
+            var geodata = await _geodataRepository.FilterGeobankAsync(geofilter);
+            return Ok(geodata);
+        }
+
         [HttpGet("/FormCoords/{id}")]
 
         public ActionResult GetCoords(int id)
@@ -148,10 +157,10 @@ namespace PatrulhaBuracos.API.Controllers
 
             var geodataCriada = _geodataRepository.CreateAsync(new Geodata
             {
-                IdRua = form.Geodata.IdRua,
-                IdBairro = form.Geodata.IdBairro,
-                IdCidade = form.Geodata.IdCidade,
-                IdEstado = form.Geodata.IdEstado,
+                IdRua = form.Geodata.IdRua ?? 0,
+                IdBairro = form.Geodata.IdBairro ?? 0,
+                IdCidade = form.Geodata.IdCidade ?? 0,
+                IdEstado = form.Geodata.IdEstado ?? 0,
                 Longitude = form.Longitude,
                 Latitude = form.Latitude
             });

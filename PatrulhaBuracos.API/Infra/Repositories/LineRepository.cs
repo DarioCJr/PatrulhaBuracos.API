@@ -14,7 +14,7 @@ namespace PatrulhaBuracos.API.Infra.Repositories
             _context = context;
         }
 
-        public Line GetLine(int id)
+        public Line GetLine(int? id)
         {
             var line = (
                 from l in _context.Lines

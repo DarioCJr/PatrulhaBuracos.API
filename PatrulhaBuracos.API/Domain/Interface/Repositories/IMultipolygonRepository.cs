@@ -9,7 +9,7 @@ namespace PatrulhaBuracos.API.Domain.Interface
 
         //Task<IEnumerable<Multilinestring>> GetMultilinestrings();
 
-        Multipolygon GetMultipolygon(int id);
+        Multipolygon GetMultipolygon(int? id);
 
         Task<IEnumerable<Multipolygon>> GetMultipolygonsAsync();
 

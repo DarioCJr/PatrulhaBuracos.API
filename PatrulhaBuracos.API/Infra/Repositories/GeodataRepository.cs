@@ -2,6 +2,7 @@
 using Infra.Context;
 using Microsoft.EntityFrameworkCore;
 using PatrulhaBuracos.API.Domain.Entities;
+using PatrulhaBuracos.API.Domain.Entities.DTOs;
 using PatrulhaBuracos.API.Domain.Interface.Repository;
 using PatrulhaBuracos.API.Domain.Interface.Repository.Generic;
 using PatrulhaBuracos.API.Infra.Generic;
@@ -43,5 +44,21 @@ namespace PatrulhaBuracos.API.Infra.Repositories
 
             return await geobank;
         }
+        public async Task<IEnumerable<Geodata>> FilterGeobankAsync(GeodataDTO geofilter)
+        {
+            var geobank =
+                (
+                from f in _context.Geobank
+                where   (f.IdRua == geofilter.IdRua          || geofilter.IdRua == null)
+                &&      (f.IdBairro == geofilter.IdBairro    || geofilter.IdBairro == null)
+                &&      (f.IdCidade == geofilter.IdCidade    || geofilter.IdCidade == null)
+                &&      (f.IdEstado == geofilter.IdEstado    || geofilter.IdEstado == null)
+                select f
+                ).ToListAsync();
+
+            return await geobank;
+        }
+
+
     }
 }

@@ -19,7 +19,7 @@ namespace PatrulhaBuracos.API.Infra.Repositories
             _context = context;
         }
 
-        public Multipolygon GetMultipolygon(int id)
+        public Multipolygon GetMultipolygon(int? id)
         {
             var multipolygon = (
                     from ml in _context.Multipolygons
