@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using PatrulhaBuracos.API.Domain.Entities;
 using PatrulhaBuracos.API.Domain.Interface;
+using PatrulhaBuracos.API.Domain.Interface.Repositories;
 using PatrulhaBuracos.API.Domain.Interface.Repository;
 using PatrulhaBuracos.API.Domain.Services;
 using PatrulhaBuracos.API.Entensions;
@@ -119,6 +120,8 @@ namespace PatrulhaBuracos.API
             builder.Services.AddScoped<IFormRepository, FormRepository>();
             builder.Services.AddScoped<IGeodataRepository, GeodataRepository>();
             builder.Services.AddScoped<IMultipolygonRepository, MultipolygonRepository>();
+            builder.Services.AddScoped<ILineRepository, LineRepository>();
+            builder.Services.AddScoped<IPointRepository, PointRepository>();
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
             builder.Services.AddScoped<ITokenService, TokenService>();
 

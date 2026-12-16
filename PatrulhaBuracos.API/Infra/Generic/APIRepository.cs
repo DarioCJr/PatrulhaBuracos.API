@@ -31,6 +31,12 @@ namespace PatrulhaBuracos.API.Infra.Generic
             //_context.SaveChanges();
             return entity;
         }
+        public async Task<T> CreateAsync(T entity)
+        {
+            await _context.Set<T>().AddAsync(entity);
+            //_context.SaveChanges();
+            return entity;
+        }
         public T Update(T entity)
         {
             _context.Set<T>().Update(entity);

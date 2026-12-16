@@ -40,18 +40,18 @@ namespace PatrulhaBuracos.API.Infra.Repositories
             return multipolygon;
         }
 
-        public GeodataDTO ReverseGeocode(double lon, double lat)
+        public async Task<GeodataDTO> ReverseGeocodeAsync(float lon, float lat)
         {
 
             var geometryFactory = NtsGeometryServices.Instance.CreateGeometryFactory(srid: 4326);
 
             var coordinates = new[]
             {
-                new Coordinate(lon + 0.01, lat + 0.01),
-                new Coordinate(lon - 0.01, lat + 0.01),
                 new Coordinate(lon - 0.01, lat - 0.01),
                 new Coordinate(lon + 0.01, lat - 0.01),
                 new Coordinate(lon + 0.01, lat + 0.01),
+                new Coordinate(lon - 0.01, lat + 0.01),
+                new Coordinate(lon - 0.01, lat - 0.01),
             };
 
 
@@ -59,7 +59,7 @@ namespace PatrulhaBuracos.API.Infra.Repositories
 
             var coords = geometryFactory.CreatePoint(new Coordinate(lon, lat));
 
-            var city = (
+            var city = await ( 
 
                 from s in _context.Multipolygons
                 where s.Geom.Contains(coords) && (
@@ -68,30 +68,30 @@ namespace PatrulhaBuracos.API.Infra.Repositories
                                                                                                                                                                             s.AdminLevel == "9" || s.AdminLevel == "10")))
                 orderby (s.Place == "suburb" || s.Place == "neighbourhood" || s.Place == "quarter") ? 0 : 1
                 select s.Id
-                ).FirstOrDefault();
+                ).FirstOrDefaultAsync();
 
-            var street =
+            var street = await
                 (
                 from l in _context.Lines
-                where l.Name != null && l.Highway != null && l.Geom.Intersects(searchArea)
+                where l.Name != null && l.Highway != null && l.Geom.Envelope.Intersects(searchArea)
+                orderby l.Geom.Distance(coords)
                 select l.Id
-                ).FirstOrDefault();
+                ).FirstOrDefaultAsync();
 
-            var suburb =
+            var suburb = await
                 (
                 from p in _context.Points
-                where p.Name != null && (p.Place == "suburb" || p.Place == "neighbourhood" || p.Place == "quarter") && p.Geom.Intersects(searchArea)
+                where p.Name != null && (p.Place == "suburb" || p.Place == "neighbourhood" || p.Place == "quarter") && p.Geom.Envelope.Intersects(searchArea)
                 orderby p.Geom.Distance(coords)
                 select p.Id
-                ).FirstOrDefault();
+                ).FirstOrDefaultAsync();
 
-            var state =
+            var state = await
                 (
                 from m in _context.Multipolygons
-                orderby m.AdminLevel
-                where m.Geom.Contains(coords) && (m.Boundary == "administrative" || m.Place == "city" || m.Place == "town" || m.Place == "village" || m.Place == "suburb" || m.Place == "neighbourhood")
+                where m.Geom.Contains(coords) && (m.Boundary == "administrative" || m.Place == "city" || m.Place == "town" || m.Place == "village" || m.Place == "suburb" || m.Place == "neighbourhood") && m.AdminLevel == "4"
                 select m.Id
-                ).FirstOrDefault();
+                ).FirstOrDefaultAsync();
 
             return new GeodataDTO { IdRua = street, IdBairro = suburb, IdCidade = city, IdEstado = state };
 

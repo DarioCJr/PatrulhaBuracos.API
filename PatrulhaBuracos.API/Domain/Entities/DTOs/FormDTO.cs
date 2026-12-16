@@ -1,5 +1,6 @@
 ﻿using Entities.Generics;
 using PatrulhaBuracos.API.Domain.Entities;
+using PatrulhaBuracos.API.Domain.Entities.DTOs;
 using PatrulhaBuracos.API.Domain.Interface;
 using System;
 using System.Collections.Generic;
@@ -11,6 +12,7 @@ namespace Entities
 {
     public class FormDTO
     {
+        public GeodataDTO Geodata { get; set; }
         public float Latitude { get; set; }
         public float Longitude { get; set; }
         public string Arquivo { get; set; }

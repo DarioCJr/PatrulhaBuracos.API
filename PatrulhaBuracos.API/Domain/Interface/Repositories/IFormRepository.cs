@@ -11,6 +11,8 @@ namespace PatrulhaBuracos.API.Domain.Interface.Repository
     {
         Form GetForm(int id);
 
+        Task<Form> GetFormAsync(int id);
+
 
     }
 }

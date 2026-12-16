@@ -196,6 +196,7 @@
             const submitButton = document.getElementById("submitButton");
             const locationButton = document.getElementById("getLocationButton");
             const locationStatus = document.getElementById("locationStatus");
+            var geodata;
             var latitude;
             var longitude;
 
@@ -209,7 +210,8 @@
             }
 
               const payload = {
-                  Latitude: latitude,
+                Geodata: geodata,
+                Latitude: latitude,
                 Longitude: longitude,
                 Arquivo: form.elements.Arquivo.value.trim(),
                 Email: form.elements.Email.value.trim(),
@@ -246,97 +248,72 @@
             }
           });
 
-          locationButton.addEventListener("click", () => {
-            if (!navigator.geolocation) {
-              locationStatus.textContent =
-                "Geolocalização não é suportada no seu Navegador.";
-              return;
-            }
-
-            locationButton.disabled = true;
-            locationStatus.textContent = "Localizando…";
-
-            navigator.geolocation.getCurrentPosition(
-              async ({ coords }) => {
-                latitude = coords.latitude;
-                longitude = coords.longitude;
-
-                locationStatus.textContent =
-                  "Coordenadas encontradas. Buscando endereço…";
-
-                try {
-                  const params = new URLSearchParams({
-                    format: "jsonv2",
-                    lat: String(latitude),
-                    lon: String(longitude),
-                    addressdetails: "1"
-                  });
-
-                  const response = await fetch(
-                    `https://nominatim.openstreetmap.org/reverse?${params}`
-                  );
-
-                  if (!response.ok) {
-                    throw new Error(`Falha em buscar endereço (${response.status}).`);
-                  }
-
-                    const result = await response.json();
-                    // const road = result.address.road.slice(0, 80)
-                    // const suburb = result.address.suburb.slice(0, 80)
-                    // const town = result.address.town.slice(0, 80)
-                    // const state = result.address.state.slice(0, 80)
-
-                    // geodata = {
-                    //     Latitude: latitude,
-                    //     Longitude: longitude,
-                    //     Rua: {
-                    //         Nome : road,
-                    //         Bairro: {
-                    //             Nome: suburb,
-                    //             Cidade: {
-                    //                 Nome: town,
-                    //                 Estado: {
-                    //                     Nome: state
-                    //                 }
-                    //             }
-                    //         }
-                    //     }
-                    // }
-
-                  if (!result.display_name) {
-                    throw new Error("Nenhum endereço foi encontrado.");
-                  }
-
-                  form.elements.Bairro.value = result.address.suburb.slice(0, 80);
-                  form.elements.Rua.value = result.address.road.slice(0, 80);
-                  locationStatus.textContent =
-                    "Localização e endereço preenchidos. Confirme endereço antes de enviar formulario.";
-                } catch (error) {
-                  locationStatus.textContent =
-                    `Coordenadas foram encontrada, mas a busca do endereço falhou: ${error.message}`;
-                } finally {
-                    //aqui eu gostaria de ter um metodo que liberasse os campos de Bairro e Rua para serem editados. Talvez necessite um cheque de endereço.
-                  locationButton.disabled = false;
+            locationButton.addEventListener("click", () => {
+                if (!navigator.geolocation) {
+                    locationStatus.textContent =
+                        "Geolocalização não é suportada no seu navegador.";
+                    return;
                 }
-              },
-              (error) => {
-                const messages = {
-                  1: "Permissão de localização negada.",
-                  2: "Sua localização não pode ser determinada.",
-                  3: "Sua localização demorou demais."
-                };
 
-                locationStatus.textContent =
-                  messages[error.code] || "Sua localização não pode ser determinada.";
-                locationButton.disabled = false;
-              },
-              {
-                enableHighAccuracy: true,
-                timeout: 15000,
-                maximumAge: 0
-              }
-            );
-          });
+                locationButton.disabled = true;
+                locationStatus.textContent = "Localizando…";
+
+                navigator.geolocation.getCurrentPosition(
+                    async ({ coords }) => {
+                        latitude = coords.latitude;
+                        longitude = coords.longitude;
+
+                        locationStatus.textContent =
+                            "Coordenadas encontradas. Buscando endereço…";
+
+                        try {
+                            const response = await fetch(
+                                `/Reverse/${encodeURIComponent(latitude)}/${encodeURIComponent(longitude)}`
+                            );
+
+                            if (!response.ok) {
+                                throw new Error(`Falha em buscar endereço (${response.status}).`);
+                            }
+
+                            const result = await response.json();
+
+                            if (!result.nomeRua || !result.nomeBairro) {
+                                throw new Error("O endereço retornado não contém rua ou bairro.");
+                            }
+                            geodata = result.geodata;
+                            form.elements.Bairro.value = result.nomeBairro.slice(0, 80);
+                            form.elements.Rua.value = result.nomeRua.slice(0, 80);
+
+                            locationStatus.textContent =
+                                "Localização e endereço preenchidos. Confirme o endereço antes de enviar o formulário.";
+                        } catch (error) {
+                            locationStatus.textContent =
+                                `Coordenadas foram encontradas, mas a busca do endereço falhou: ${error.message}`;
+                        } finally {
+                            // Deixe os campos editáveis para que a pessoa possa corrigir o resultado.
+                            form.elements.Bairro.disabled = false;
+                            form.elements.Rua.disabled = false;
+                            locationButton.disabled = false;
+                        }
+                    },
+                    (error) => {
+                        const messages = {
+                            1: "Permissão de localização negada.",
+                            2: "Sua localização não pode ser determinada.",
+                            3: "A localização demorou demais."
+                        };
+
+                        locationStatus.textContent =
+                            messages[error.code] || "Sua localização não pode ser determinada.";
+                        locationButton.disabled = false;
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 15000,
+                        maximumAge: 0
+                    }
+                );
+            });
     </script>
 </body>
 </html>

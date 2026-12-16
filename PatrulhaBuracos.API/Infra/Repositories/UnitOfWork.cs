@@ -18,7 +18,7 @@ namespace PatrulhaBuracos.API.Infra.Repositories
 
         public async Task CommitAsync()
         {
-            _context.SaveChangesAsync();
+            await _context.SaveChangesAsync();
         }
         public bool Commit()
         {

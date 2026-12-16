@@ -28,5 +28,16 @@ namespace Infra.Repositories
 
             return form;
         }
+        public async Task<Form> GetFormAsync(int id)
+        {
+            var form = await
+                            (
+                            from f in _context.Forms
+                            where f.Id == id
+                            select f
+                            ).FirstAsync();
+
+            return form;
+        }
     }
 }

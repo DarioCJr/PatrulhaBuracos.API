@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.RateLimiting;
 using PatrulhaBuracos.API.Domain.Interface.Repository;
 using PatrulhaBuracos.API.Domain.Entities;
 using PatrulhaBuracos.API.Domain.Interface.Repositories.Generic;
+using PatrulhaBuracos.API.Domain.Interface.Repositories;
+using PatrulhaBuracos.API.Domain.Entities.DTOs;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
@@ -23,14 +25,20 @@ namespace PatrulhaBuracos.API.Controllers
         private readonly IFormRepository _formRepository;
         private readonly IGeodataRepository _geodataRepository;
         private readonly IMultipolygonRepository _multipolygonRepository;
+        private readonly ILineRepository _lineRepository;
+        private readonly IPointRepository _pointRepository;
 
-        public FormController(IUnitOfWork uof, IFormRepository formRepository, IGeodataRepository geodataRepository, IMultipolygonRepository osmRepository)
+        public FormController(IUnitOfWork uof, IFormRepository formRepository, IGeodataRepository geodataRepository, IMultipolygonRepository multipolygonRepository, ILineRepository lineRepository, IPointRepository pointRepository)
         {
             _uof = uof;
             _formRepository = formRepository;
             _geodataRepository = geodataRepository;
-            _multipolygonRepository = osmRepository;
+            _multipolygonRepository = multipolygonRepository;
+            _lineRepository = lineRepository;
+            _pointRepository = pointRepository;
         }
+
+
 
 
 
@@ -51,6 +59,17 @@ namespace PatrulhaBuracos.API.Controllers
         {
 
             var form = _formRepository.GetForm(id);
+
+            if (form is null)
+                throw new Exception("Id corresponde a nenhum formulario existente");
+
+            return Ok(form);
+        }
+        [HttpGet("/Async/{id}", Name = "ObterFormAsync")]
+        public async Task<ActionResult<Form>> GetAsync(int id)
+        {
+
+            var form = await _formRepository.GetFormAsync(id);
 
             if (form is null)
                 throw new Exception("Id corresponde a nenhum formulario existente");
@@ -99,32 +118,52 @@ namespace PatrulhaBuracos.API.Controllers
             return Ok(geobank);
         }
 
+        [HttpGet("/Reverse/{latitude}/{longitude}")]
+        public async Task<ActionResult> ReverseGeocode(float latitude, float longitude)
+        {
+            var geodataDTO = await _multipolygonRepository.ReverseGeocodeAsync(longitude, latitude);
+
+            string nomeRua = _lineRepository.GetLine(geodataDTO.IdRua).Name;
+            string nomeBairro = _pointRepository.GetPoint(geodataDTO.IdBairro).Name;
+            string nomeCidade = _multipolygonRepository.GetMultipolygon(geodataDTO.IdCidade).Name;
+            string nomeEstado = _multipolygonRepository.GetMultipolygon(geodataDTO.IdEstado).Name;
+
+            return Ok(new ReverseDTO
+            {
+                NomeRua = nomeRua,
+                NomeBairro = nomeBairro,
+                NomeCidade = nomeCidade,
+                NomeEstado = nomeEstado,
+                Geodata = geodataDTO
+
+            });
+        }
+
 
 
         [HttpPost]
 
-        public ActionResult Post(FormDTO form)
+        public async Task<ActionResult> Post(FormDTO form)
         {
-            var geodataDTO = _multipolygonRepository.ReverseGeocode(form.Longitude, form.Latitude);
 
-            var geodataCriada = _geodataRepository.Create(new Geodata
+            var geodataCriada = _geodataRepository.CreateAsync(new Geodata
             {
-                IdRua = geodataDTO.IdRua,
-                IdBairro = geodataDTO.IdBairro,
-                IdCidade = geodataDTO.IdCidade,
-                IdEstado = geodataDTO.IdEstado,
+                IdRua = form.Geodata.IdRua,
+                IdBairro = form.Geodata.IdBairro,
+                IdCidade = form.Geodata.IdCidade,
+                IdEstado = form.Geodata.IdEstado,
                 Longitude = form.Longitude,
                 Latitude = form.Latitude
             });
 
-            var formCriado = _formRepository.Create(
+            var formCriado = _formRepository.CreateAsync(
 
                 new Form
                 {
                     Arquivo = form.Arquivo,
                     Email = form.Email,
                     NumContato = form.NumContato,
-                    Geodata = geodataCriada
+                    Geodata = await geodataCriada
                     
                 }
 
@@ -132,9 +171,9 @@ namespace PatrulhaBuracos.API.Controllers
                 );
 
 
-            _uof.Commit();
+            await _uof.CommitAsync();
 
-            return new CreatedAtRouteResult("ObterForm", new { id = formCriado.Id }, formCriado);
+            return new CreatedAtRouteResult("ObterFormAsync", new { id = formCriado.Id }, formCriado);
         }
 
 

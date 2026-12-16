@@ -13,6 +13,6 @@ namespace PatrulhaBuracos.API.Domain.Interface
 
         Task<IEnumerable<Multipolygon>> GetMultipolygonsAsync();
 
-        GeodataDTO ReverseGeocode(double lon, double lat);
+        Task<GeodataDTO> ReverseGeocodeAsync(float lon, float lat);
     }
 }
