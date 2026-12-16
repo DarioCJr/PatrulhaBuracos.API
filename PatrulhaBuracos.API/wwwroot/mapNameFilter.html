@@ -1,0 +1,105 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.css">
+    <script type="importmap">
+        {"imports": {"leaflet": "https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.js"}}
+    </script>
+</head>
+<body>
+    <form id="search-form">
+        <label for="type">Search by</label>
+        <select id="type" name="type">
+            <option value="0">Street</option>
+            <option value="1">Neighborhood</option>
+            <option value="2">City</option>
+            <option value="3">State</option>
+        </select>
+
+        <label for="search">Name</label>
+        <input id="search" name="search" type="search" required>
+        <button type="submit">Search</button>
+    </form>
+
+    <p id="status" role="status"></p>
+    <div id="map" style="height: 800px"></div>
+
+    <script type="module">
+            import { LeafletMap, TileLayer, Marker } from 'leaflet';
+
+            const map = new LeafletMap('map');
+            map.setView([-22.2, -48.5], 6);
+
+            new TileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution:
+                    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            }).addTo(map);
+
+            const markers = [];
+            const status = document.getElementById('status');
+
+            function clearMarkers() {
+                for (const marker of markers) marker.remove();
+                markers.length = 0;
+            }
+
+            async function searchGeodata(name, type) {
+                clearMarkers();
+                status.textContent = 'Searching…';
+
+                // Encode the name as one route segment, including any commas or slashes.
+                const url = `/Geodata/Name/${encodeURIComponent(name)}/${type}`;
+
+                try {
+                    const response = await fetch(url, {
+                        headers: { Accept: 'application/json' }
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`Request failed with status ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    const validCoords = Array.from(data).filter(item =>
+                        Number.isFinite(Number(item.latitude)) &&
+                        Number.isFinite(Number(item.longitude))
+                    );
+
+                    if (validCoords.length === 0) {
+                        map.setView([0, 0], 2);
+                        status.textContent = 'No locations found.';
+                        return;
+                    }
+
+                    for (const item of validCoords) {
+                        markers.push(new Marker([
+                            Number(item.latitude),
+                            Number(item.longitude)
+                        ]).addTo(map));
+                    }
+
+                    map.fitBounds(
+                        markers.map(marker => marker.getLatLng()),
+                        { padding: [20, 20] }
+                    );
+
+                    status.textContent = `${validCoords.length} location(s) found.`;
+                } catch (error) {
+                    status.textContent = `Could not load locations: ${error.message}`;
+                }
+            }
+
+            document.getElementById('search-form').addEventListener('submit', event => {
+                event.preventDefault();
+
+                const name = document.getElementById('search').value.trim();
+                const type = document.getElementById('type').value;
+
+                if (name) searchGeodata(name, type);
+            });
+    </script>
+
+</body>

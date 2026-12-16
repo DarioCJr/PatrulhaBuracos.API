@@ -1,11 +1,15 @@
 ﻿using Entities;
 using Microsoft.AspNetCore.Mvc;
 using Infra.Repositories;
-using Interface;
 using PatrulhaBuracos.API.Domain.Interface;
 using PatrulhaBuracos.API.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
+using PatrulhaBuracos.API.Domain.Interface.Repository;
+using PatrulhaBuracos.API.Domain.Entities;
+using PatrulhaBuracos.API.Domain.Interface.Repositories.Generic;
+using PatrulhaBuracos.API.Domain.Interface.Repositories;
+using PatrulhaBuracos.API.Domain.Entities.DTOs;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
@@ -18,17 +22,32 @@ namespace PatrulhaBuracos.API.Controllers
     {
 
         private readonly IUnitOfWork _uof;
+        private readonly IFormRepository _formRepository;
+        private readonly IGeodataRepository _geodataRepository;
+        private readonly IMultipolygonRepository _multipolygonRepository;
+        private readonly ILineRepository _lineRepository;
+        private readonly IPointRepository _pointRepository;
 
-        public FormController(IUnitOfWork uof)
+        public FormController(IUnitOfWork uof, IFormRepository formRepository, IGeodataRepository geodataRepository, IMultipolygonRepository multipolygonRepository, ILineRepository lineRepository, IPointRepository pointRepository)
         {
             _uof = uof;
+            _formRepository = formRepository;
+            _geodataRepository = geodataRepository;
+            _multipolygonRepository = multipolygonRepository;
+            _lineRepository = lineRepository;
+            _pointRepository = pointRepository;
         }
+
+
+
+
+
         //[Authorize]
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Form>>> Get([FromQuery] FormParams formParams)
+        public async Task<ActionResult<IEnumerable<Form>>> Get([FromQuery] PaginationParams formParams)
         {
 
-            var forms = await _uof.FormRepository.GetFormsAsync(formParams);
+            var forms = await _formRepository.GetAll();
 
             return Ok(forms);
         }
@@ -36,30 +55,167 @@ namespace PatrulhaBuracos.API.Controllers
         //[Authorize]
         [HttpGet("{id}", Name = "ObterForm")]
 
-        public async Task<ActionResult<Form>> Get(int id)
+        public ActionResult<Form> Get(int id)
         {
-            
-            var form = await _uof.FormRepository.GetFormAsync(id);
+
+            var form = _formRepository.GetForm(id);
 
             if (form is null)
                 throw new Exception("Id corresponde a nenhum formulario existente");
 
-            await _uof.CommitAsync();
+            return Ok(form);
+        }
+        [HttpGet("/Async/{id}", Name = "ObterFormAsync")]
+        public async Task<ActionResult<Form>> GetAsync(int id)
+        {
+
+            var form = await _formRepository.GetFormAsync(id);
+
+            if (form is null)
+                throw new Exception("Id corresponde a nenhum formulario existente");
 
             return Ok(form);
         }
+        //[Authorize]
+        [HttpGet("/Geodata/{id}", Name = "ObterGeodata")]
 
-        
+        public ActionResult<Geodata> GetGeodata(int id)
+        {
+
+            var geodata = _geodataRepository.GetGeodata(id);
+
+            if (geodata is null)
+                throw new Exception("Id corresponde a nenhuma Data de Geolocalização existente");
+
+            return Ok(geodata);
+        }
+        //[Authorize]
+        [HttpGet("/Geodata/Filter", Name = "FiltrarGeodata")]
+        public async Task<ActionResult<IEnumerable<Geodata>>> FilterGeodata(
+            [FromQuery] GeodataDTO geofilter)
+        {
+            var geodata = await _geodataRepository.FilterGeobankAsync(geofilter);
+            return Ok(geodata);
+        }
+        [HttpGet("/Geodata/Name/{search}/{type:int}", Name = "GetGeodataName")]
+        public async Task<ActionResult<IEnumerable<Geodata>>> FilterGeodata(
+                                                                            [FromRoute] string search,
+                                                                            [FromRoute] int type)
+        {
+            var geodata =
+                (
+                    type switch
+                    {
+                        //Rua
+                        0 => from g in await _geodataRepository.GetAll()
+                             where _lineRepository.GetLine(g.IdRua).Name.StartsWith(search)
+                             select g,
+                        //Bairro
+                        1 => from g in await _geodataRepository.GetAll()
+                             where _pointRepository.GetPoint(g.IdBairro).Name.StartsWith(search)
+                             select g,
+                        //Cidade
+                        2 => from g in await _geodataRepository.GetAll()
+                             where _multipolygonRepository.GetMultipolygon(g.IdCidade).Name.StartsWith(search)
+                             select g,
+                        //Estado
+                        3 => from g in await _geodataRepository.GetAll()
+                             where _multipolygonRepository.GetMultipolygon(g.IdEstado).Name.StartsWith(search)
+                             select g
+                    }
+                );
+
+
+            return Ok(geodata);
+        }
+
+        [HttpGet("/FormCoords/{id}")]
+
+        public ActionResult GetCoords(int id)
+        {
+
+            var geodata = _geodataRepository.GetGeodata(id);
+
+
+            if (geodata is null)
+                throw new Exception("Id corresponde a nenhum formulario existente");
+
+
+            return Ok(geodata);
+        }
+        [HttpGet("/FormCoords/")]
+
+        public async Task<ActionResult<IEnumerable<Geodata>>> GetAllCoords()
+        {
+
+            var geobank = await _geodataRepository.GetGeobankAsync();
+
+            if (geobank is null)
+                throw new Exception("Não há formularios.");
+
+            //_uof.Commit();
+
+            return Ok(geobank);
+        }
+
+        [HttpGet("/Reverse/{latitude}/{longitude}")]
+        public async Task<ActionResult> ReverseGeocode(float latitude, float longitude)
+        {
+            var geodataDTO = await _multipolygonRepository.ReverseGeocodeAsync(longitude, latitude);
+
+            string nomeRua = _lineRepository.GetLine(geodataDTO.IdRua).Name;
+            string nomeBairro = _pointRepository.GetPoint(geodataDTO.IdBairro).Name;
+            string nomeCidade = _multipolygonRepository.GetMultipolygon(geodataDTO.IdCidade).Name;
+            string nomeEstado = _multipolygonRepository.GetMultipolygon(geodataDTO.IdEstado).Name;
+
+            return Ok(new ReverseDTO
+            {
+                NomeRua = nomeRua,
+                NomeBairro = nomeBairro,
+                NomeCidade = nomeCidade,
+                NomeEstado = nomeEstado,
+                Geodata = geodataDTO
+
+            });
+        }
+
+
+
         [HttpPost]
 
-        public ActionResult Post( Form form)
+        public async Task<ActionResult> Post(FormDTO form)
         {
-            var formCriado = _uof.FormRepository.Create(form);
 
-            _uof.Commit();
+            var geodataCriada = _geodataRepository.CreateAsync(new Geodata
+            {
+                IdRua = form.Geodata.IdRua ?? 0,
+                IdBairro = form.Geodata.IdBairro ?? 0,
+                IdCidade = form.Geodata.IdCidade ?? 0,
+                IdEstado = form.Geodata.IdEstado ?? 0,
+                Longitude = form.Longitude,
+                Latitude = form.Latitude
+            });
 
-            return new CreatedAtRouteResult("ObterForm", new { id = formCriado.Id }, formCriado);
+            var formCriado = _formRepository.CreateAsync(
+
+                new Form
+                {
+                    Arquivo = form.Arquivo,
+                    Email = form.Email,
+                    NumContato = form.NumContato,
+                    Geodata = await geodataCriada
+
+                }
+
+
+                );
+
+
+            await _uof.CommitAsync();
+
+            return new CreatedAtRouteResult("ObterFormAsync", new { id = formCriado.Id }, formCriado);
         }
+
 
         //[Authorize]
         [HttpPut("{id}")]
@@ -69,7 +225,7 @@ namespace PatrulhaBuracos.API.Controllers
             if (form.Id != id)
                 throw new Exception("Id corresponde a formulario inserido.");
 
-            _uof.FormRepository.Update(form);
+            _formRepository.Update(form);
             _uof.CommitAsync();
             return Ok(form);
         }
@@ -77,14 +233,14 @@ namespace PatrulhaBuracos.API.Controllers
         //[Authorize]
         [HttpDelete("{id}")]
 
-        public async Task<ActionResult> Delete(int id)
+        public ActionResult Delete(int id)
         {
-            var form = await _uof.FormRepository.GetFormAsync(id);
+            var form = _formRepository.GetForm(id);
 
             if (form is null)
                 throw new Exception("Id corresponde a nenhum formulario existente");
 
-            var formExcluido = _uof.FormRepository.Delete(id);
+            var formExcluido = _formRepository.Delete(form);
 
             _uof.CommitAsync();
 

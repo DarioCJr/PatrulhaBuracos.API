@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using NetTopologySuite.Geometries;
 
 #nullable disable
 
@@ -17,7 +18,7 @@ namespace PatrulhaBuracos.API.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -43,10 +44,8 @@ namespace PatrulhaBuracos.API.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("varchar(80)");
 
-                    b.Property<string>("Endereco")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("varchar(80)");
+                    b.Property<int>("IdGeoData")
+                        .HasColumnType("int");
 
                     b.Property<string>("NumContato")
                         .IsRequired()
@@ -55,7 +54,60 @@ namespace PatrulhaBuracos.API.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("IdGeoData");
+
                     b.ToTable("Forms");
+                });
+
+            modelBuilder.Entity("Line", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Aerialway")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Barrier")
+                        .HasColumnType("longtext");
+
+                    b.Property<Geometry>("Geom")
+                        .IsRequired()
+                        .HasColumnType("geometry");
+
+                    b.Property<string>("Highway")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ManMade")
+                        .HasColumnType("longtext")
+                        .HasColumnName("man_made");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("OsmId")
+                        .HasColumnType("longtext")
+                        .HasColumnName("osm_id");
+
+                    b.Property<string>("OtherTags")
+                        .HasColumnType("longtext")
+                        .HasColumnName("other_tags");
+
+                    b.Property<string>("Railway")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Waterway")
+                        .HasColumnType("longtext");
+
+                    b.Property<int?>("ZOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("z_order");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("lines");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -263,6 +315,196 @@ namespace PatrulhaBuracos.API.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Multipolygon", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdminLevel")
+                        .HasColumnType("longtext")
+                        .HasColumnName("admin_level");
+
+                    b.Property<string>("Aeroway")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Amenity")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Barrier")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Boundary")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Building")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Craft")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Geological")
+                        .HasColumnType("longtext");
+
+                    b.Property<Geometry>("Geom")
+                        .IsRequired()
+                        .HasColumnType("geometry");
+
+                    b.Property<string>("Historic")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("LandArea")
+                        .HasColumnType("longtext")
+                        .HasColumnName("land_area");
+
+                    b.Property<string>("Landuse")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Leisure")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ManMade")
+                        .HasColumnType("longtext")
+                        .HasColumnName("man_made");
+
+                    b.Property<string>("Military")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Natural")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Office")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("OsmId")
+                        .HasColumnType("longtext")
+                        .HasColumnName("osm_id");
+
+                    b.Property<string>("OsmWayId")
+                        .HasColumnType("longtext")
+                        .HasColumnName("osm_way_id");
+
+                    b.Property<string>("OtherTags")
+                        .HasColumnType("longtext")
+                        .HasColumnName("other_tags");
+
+                    b.Property<string>("Place")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Shop")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Sport")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Tourism")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Type")
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Multipolygon");
+                });
+
+            modelBuilder.Entity("PatrulhaBuracos.API.Domain.Entities.Geodata", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("IdBairro")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IdCidade")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IdEstado")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IdRua")
+                        .HasColumnType("int");
+
+                    b.Property<float>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<float>("Longitude")
+                        .HasColumnType("float");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdBairro");
+
+                    b.HasIndex("IdCidade");
+
+                    b.HasIndex("IdEstado");
+
+                    b.HasIndex("IdRua");
+
+                    b.ToTable("Geobank");
+                });
+
+            modelBuilder.Entity("Point", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasColumnType("longtext")
+                        .HasColumnName("address");
+
+                    b.Property<string>("Barrier")
+                        .HasColumnType("longtext");
+
+                    b.Property<Geometry>("Geom")
+                        .IsRequired()
+                        .HasColumnType("geometry")
+                        .HasColumnName("geom");
+
+                    b.Property<string>("Highway")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("IsIn")
+                        .HasColumnType("longtext")
+                        .HasColumnName("is_in");
+
+                    b.Property<string>("ManMade")
+                        .HasColumnType("longtext")
+                        .HasColumnName("man_made");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("OsmId")
+                        .HasColumnType("longtext")
+                        .HasColumnName("osm_id");
+
+                    b.Property<string>("OtherTags")
+                        .HasColumnType("longtext")
+                        .HasColumnName("other_tags");
+
+                    b.Property<string>("Place")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Ref")
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("points");
+                });
+
             modelBuilder.Entity("PatrulhaBuracos.API.Domain.Entities.ApplicationUser", b =>
                 {
                     b.HasBaseType("Microsoft.AspNetCore.Identity.IdentityUser");
@@ -274,6 +516,17 @@ namespace PatrulhaBuracos.API.Migrations
                         .HasColumnType("datetime");
 
                     b.HasDiscriminator().HasValue("ApplicationUser");
+                });
+
+            modelBuilder.Entity("Entities.Form", b =>
+                {
+                    b.HasOne("PatrulhaBuracos.API.Domain.Entities.Geodata", "Geodata")
+                        .WithMany()
+                        .HasForeignKey("IdGeoData")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Geodata");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -325,6 +578,41 @@ namespace PatrulhaBuracos.API.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("PatrulhaBuracos.API.Domain.Entities.Geodata", b =>
+                {
+                    b.HasOne("Point", "Point")
+                        .WithMany()
+                        .HasForeignKey("IdBairro")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Multipolygon", "CityMultipolygon")
+                        .WithMany()
+                        .HasForeignKey("IdCidade")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Multipolygon", "StateMultipolygon")
+                        .WithMany()
+                        .HasForeignKey("IdEstado")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Line", "Line")
+                        .WithMany()
+                        .HasForeignKey("IdRua")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CityMultipolygon");
+
+                    b.Navigation("Line");
+
+                    b.Navigation("Point");
+
+                    b.Navigation("StateMultipolygon");
                 });
 #pragma warning restore 612, 618
         }
