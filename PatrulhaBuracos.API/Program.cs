@@ -1,7 +1,6 @@
 
 using Infra.Context;
 using Infra.Repositories;
-using Interface;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
@@ -9,8 +8,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using PatrulhaBuracos.API.Domain.Entities;
 using PatrulhaBuracos.API.Domain.Interface;
+using PatrulhaBuracos.API.Domain.Interface.Repository;
 using PatrulhaBuracos.API.Domain.Services;
 using PatrulhaBuracos.API.Entensions;
+using PatrulhaBuracos.API.Infra.Context;
 using PatrulhaBuracos.API.Infra.Repositories;
 using Scalar.AspNetCore;
 using System.Text;
@@ -21,10 +22,13 @@ namespace PatrulhaBuracos.API
     {
         public static void Main(string[] args)
         {
+            
+
             var builder = WebApplication.CreateBuilder(args);
 
             // Replace with your connection string.
-            var connectionString = "server=localhost;user=root;password=;database=PatrBuraAPI";
+            var connectionString1 = "server=localhost;user=root;password=;database=PatrBuraAPI";
+            var connectionString2 = "server=localhost;user=readonly;password=;database=OSM_Sudeste";
 
             // Replace with your server version and type.
             // Use 'MariaDbServerVersion' for MariaDB.
@@ -105,11 +109,19 @@ namespace PatrulhaBuracos.API
 
             // Replace 'YourDbContext' with the name of your own DbContext derived class.
             builder.Services.AddDbContext<APIContext>(options =>
-                options.UseMySql(connectionString, serverVersion));
+                options.UseMySql(connectionString1, serverVersion, 
+                options => options.UseNetTopologySuite()));
+
+            builder.Services.AddDbContext<OSMContext>(options =>
+                options.UseMySql(connectionString2, serverVersion, 
+                options => options.UseNetTopologySuite()));
 
             builder.Services.AddScoped<IFormRepository, FormRepository>();
+            builder.Services.AddScoped<IGeodataRepository, GeodataRepository>();
+            builder.Services.AddScoped<IMultipolygonRepository, MultipolygonRepository>();
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
             builder.Services.AddScoped<ITokenService, TokenService>();
+
 
             var app = builder.Build();
 

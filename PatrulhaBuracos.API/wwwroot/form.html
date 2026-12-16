@@ -127,30 +127,25 @@
     <main class="card">
         <header class="header">
             <h1>Formulario </h1>
-            <p>Preencha os dados abaixo para enviar seu cadastro.</p>
         </header>
 
         <form id="formCadastro">
+
+
+            <div class="field full">
+                <label for="bairro">Bairro</label>
+                <input id="bairro" name="Bairro" type="text" maxlength="80" required readonly>
+            </div>
+            <div class="field full">
+                <label for="rua">Rua</label>
+                <input id="rua" name="Rua" type="text" maxlength="80" required readonly>
+            </div>
+
             <div class="field full">
                 <button id="getLocationButton" type="button" class="secondary">
-                    Use my current location
+                    Localizar
                 </button>
                 <small id="locationStatus" role="status" aria-live="polite"></small>
-            </div>
-
-            <div class="field full">
-                <label for="endereco">Address</label>
-                <input id="endereco" name="Endereco" type="text" maxlength="80" required>
-            </div>
-
-            <div class="field">
-                <label for="latitude">Latitude</label>
-                <input id="latitude" name="Latitude" type="number" step="any" required readonly>
-            </div>
-
-            <div class="field">
-                <label for="longitude">Longitude</label>
-                <input id="longitude" name="Longitude" type="number" step="any" required readonly>
             </div>
 
             <p class="full muted">
@@ -190,38 +185,36 @@
             </div>
 
 
-            <button id="submitButton" type="submit">Enviar cadastro</button>
+            <button id="submitButton" type="submit">Enviar</button>
             <p id="status" role="status" aria-live="polite"></p>
         </form>
     </main>
 
     <script>
-          const form = document.getElementById("formCadastro");
-          const status = document.getElementById("status");
-          const submitButton = document.getElementById("submitButton");
-          const locationButton = document.getElementById("getLocationButton");
-          const locationStatus = document.getElementById("locationStatus");
+            const form = document.getElementById("formCadastro");
+            const status = document.getElementById("status");
+            const submitButton = document.getElementById("submitButton");
+            const locationButton = document.getElementById("getLocationButton");
+            const locationStatus = document.getElementById("locationStatus");
+            var latitude;
+            var longitude;
 
           form.addEventListener("submit", async (event) => {
             event.preventDefault();
 
-            const latitude = form.elements.Latitude.value.trim();
-            const longitude = form.elements.Longitude.value.trim();
-
             if (!latitude || !longitude) {
-              status.textContent = "Obtenha a localização antes de enviar o cadastro.";
-              status.className = "error";
-              return;
+                status.textContent = "Obtenha a localização antes de enviar o cadastro.";
+                status.className = "error";
+                return;
             }
 
-            const payload = {
-              Endereco: form.elements.Endereco.value.trim(),
-              Latitude: latitude,
-              Longitude: longitude,
-              Arquivo: form.elements.Arquivo.value.trim(),
-              Email: form.elements.Email.value.trim(),
-              NumContato: form.elements.NumContato.value.trim(),
-              Data: new Date().toISOString()
+              const payload = {
+                  Latitude: latitude,
+                Longitude: longitude,
+                Arquivo: form.elements.Arquivo.value.trim(),
+                Email: form.elements.Email.value.trim(),
+                NumContato: form.elements.NumContato.value.trim(),
+                Data: new Date().toISOString()
             };
 
             status.textContent = "Enviando cadastro…";
@@ -256,22 +249,20 @@
           locationButton.addEventListener("click", () => {
             if (!navigator.geolocation) {
               locationStatus.textContent =
-                "Geolocation is not supported by this browser.";
+                "Geolocalização não é suportada no seu Navegador.";
               return;
             }
 
             locationButton.disabled = true;
-            locationStatus.textContent = "Getting your location…";
+            locationStatus.textContent = "Localizando…";
 
             navigator.geolocation.getCurrentPosition(
               async ({ coords }) => {
-                const latitude = coords.latitude;
-                const longitude = coords.longitude;
+                latitude = coords.latitude;
+                longitude = coords.longitude;
 
-                form.elements.Latitude.value = latitude.toFixed(7);
-                form.elements.Longitude.value = longitude.toFixed(7);
                 locationStatus.textContent =
-                  "Coordinates found. Looking up the address…";
+                  "Coordenadas encontradas. Buscando endereço…";
 
                 try {
                   const params = new URLSearchParams({
@@ -286,34 +277,57 @@
                   );
 
                   if (!response.ok) {
-                    throw new Error(`Address lookup failed (${response.status}).`);
+                    throw new Error(`Falha em buscar endereço (${response.status}).`);
                   }
 
-                  const result = await response.json();
+                    const result = await response.json();
+                    // const road = result.address.road.slice(0, 80)
+                    // const suburb = result.address.suburb.slice(0, 80)
+                    // const town = result.address.town.slice(0, 80)
+                    // const state = result.address.state.slice(0, 80)
+
+                    // geodata = {
+                    //     Latitude: latitude,
+                    //     Longitude: longitude,
+                    //     Rua: {
+                    //         Nome : road,
+                    //         Bairro: {
+                    //             Nome: suburb,
+                    //             Cidade: {
+                    //                 Nome: town,
+                    //                 Estado: {
+                    //                     Nome: state
+                    //                 }
+                    //             }
+                    //         }
+                    //     }
+                    // }
 
                   if (!result.display_name) {
-                    throw new Error("No address was found for these coordinates.");
+                    throw new Error("Nenhum endereço foi encontrado.");
                   }
 
-                  form.elements.Endereco.value = result.display_name.slice(0, 80);
+                  form.elements.Bairro.value = result.address.suburb.slice(0, 80);
+                  form.elements.Rua.value = result.address.road.slice(0, 80);
                   locationStatus.textContent =
-                    "Location and address filled. Check the address before submitting.";
+                    "Localização e endereço preenchidos. Confirme endereço antes de enviar formulario.";
                 } catch (error) {
                   locationStatus.textContent =
-                    `Coordinates were found, but the address lookup failed: ${error.message}`;
+                    `Coordenadas foram encontrada, mas a busca do endereço falhou: ${error.message}`;
                 } finally {
+                    //aqui eu gostaria de ter um metodo que liberasse os campos de Bairro e Rua para serem editados. Talvez necessite um cheque de endereço.
                   locationButton.disabled = false;
                 }
               },
               (error) => {
                 const messages = {
-                  1: "Location permission was denied.",
-                  2: "Your location could not be determined.",
-                  3: "The location request timed out."
+                  1: "Permissão de localização negada.",
+                  2: "Sua localização não pode ser determinada.",
+                  3: "Sua localização demorou demais."
                 };
 
                 locationStatus.textContent =
-                  messages[error.code] || "Could not get your location.";
+                  messages[error.code] || "Sua localização não pode ser determinada.";
                 locationButton.disabled = false;
               },
               {
