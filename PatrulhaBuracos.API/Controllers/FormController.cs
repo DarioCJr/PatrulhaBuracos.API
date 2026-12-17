@@ -97,37 +97,50 @@ namespace PatrulhaBuracos.API.Controllers
             var geodata = await _geodataRepository.FilterGeobankAsync(geofilter);
             return Ok(geodata);
         }
-        [HttpGet("/Geodata/Name/{search}/{type:int}", Name = "GetGeodataName")]
-        public async Task<ActionResult<IEnumerable<Geodata>>> FilterGeodata(
-                                                                            [FromRoute] string search,
-                                                                            [FromRoute] int type)
+        [HttpGet("/Geodata/Name", Name = "FiltrarNomesGeodata")]
+        public async Task<ActionResult<IEnumerable<Geodata>>> NameFilterGeodata(
+                                                                            [FromQuery] ReverseDTO? search)
         {
-            var geodata =
-                (
-                    type switch
-                    {
-                        //Rua
-                        0 => from g in await _geodataRepository.GetAll()
-                             where _lineRepository.GetLine(g.IdRua).Name.StartsWith(search)
-                             select g,
-                        //Bairro
-                        1 => from g in await _geodataRepository.GetAll()
-                             where _pointRepository.GetPoint(g.IdBairro).Name.StartsWith(search)
-                             select g,
-                        //Cidade
-                        2 => from g in await _geodataRepository.GetAll()
-                             where _multipolygonRepository.GetMultipolygon(g.IdCidade).Name.StartsWith(search)
-                             select g,
-                        //Estado
-                        3 => from g in await _geodataRepository.GetAll()
-                             where _multipolygonRepository.GetMultipolygon(g.IdEstado).Name.StartsWith(search)
-                             select g
-                    }
-                );
+            //IEnumerable<Geodata> query;
+            ////Rua
+            // query = (from g in await _geodataRepository.GetAll()
+            //                              where _lineRepository.GetLine(g.IdRua).Name.StartsWith(search.NomeRua ?? "")
+            //                              select g);
+            ////Bairro
+            //query = query.Concat(from g in await _geodataRepository.GetAll()
+            //             where _pointRepository.GetPoint(g.IdBairro).Name.StartsWith(search.NomeBairro ?? "")
+            //                     select g);
+            ////Cidade
+            //query = query.Concat(from g in await _geodataRepository.GetAll()
+            //             where _multipolygonRepository.GetMultipolygon(g.IdCidade).Name.StartsWith(search.NomeCidade ?? "")
+            //                     select g);
+            ////Estado
+            //query = query.Concat(from g in await _geodataRepository.GetAll()
+            //             where _multipolygonRepository.GetMultipolygon(g.IdEstado).Name.StartsWith(search.NomeEstado ?? "")
+            //                     select g);
+            bool ifsearch = search == null;
+            bool nomeRua = search.NomeRua == null;
+            bool nomeBairro = search.NomeBairro == null;
+            bool nomeCidade = search.NomeEstado == null;
+            bool nomeEstado = search.NomeEstado == null;
 
+            IEnumerable<Geodata> query;
 
-            return Ok(geodata);
+            query = (
+                       from g in await _geodataRepository.GetAll()
+
+                       where (nomeRua && nomeBairro && nomeCidade && nomeEstado) || (
+                       _lineRepository.GetLine(g.IdRua).Name.StartsWith(search.NomeRua ?? " ") ||
+                        _pointRepository.GetPoint(g.IdBairro).Name.StartsWith(search.NomeBairro ?? " ") ||
+                       _multipolygonRepository.GetMultipolygon(g.IdCidade).Name.StartsWith(search.NomeCidade ?? " ") ||
+                       _multipolygonRepository.GetMultipolygon(g.IdEstado).Name.StartsWith(search.NomeEstado ?? " ")
+                       )
+                       select g
+                       );
+
+            return Ok(query);
         }
+
 
         [HttpGet("/FormCoords/{id}")]
 
