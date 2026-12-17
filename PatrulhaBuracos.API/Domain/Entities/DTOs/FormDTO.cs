@@ -15,7 +15,7 @@ namespace Entities
         public GeodataDTO Geodata { get; set; }
         public float Latitude { get; set; }
         public float Longitude { get; set; }
-        public string Arquivo { get; set; }
+
         public string Email { get; set; }
         public string NumContato { get; set; }
         public DateTime Data { get; set; } = DateTime.UtcNow;

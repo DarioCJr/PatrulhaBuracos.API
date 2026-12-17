@@ -1,6 +1,7 @@
 ﻿using Entities.Generics;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace PatrulhaBuracos.API.Domain.Entities
 {
@@ -15,6 +16,8 @@ namespace PatrulhaBuracos.API.Domain.Entities
         public int IdCidade { get; set; }
         [Required]
         public int IdEstado { get; set; }
+        //[Required]
+        public Guid IdImage { get; set; }
         [Required]
         public float Latitude { get; set; }
         [Required]
@@ -28,6 +31,7 @@ namespace PatrulhaBuracos.API.Domain.Entities
         [ForeignKey(nameof(IdEstado))]
         
         public Multipolygon? StateMultipolygon { get; set; }
-
+        [ForeignKey(nameof(IdImage))]
+        public Image Image { get; set; } = null!;
     }
 }

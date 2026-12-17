@@ -12,5 +12,7 @@ namespace PatrulhaBuracos.API.Domain.Entities.DTOs
         public int? IdCidade { get; set; }
 
         public int? IdEstado { get; set; }
+
+        public Guid IdImage { get; set; }
     }
 }

@@ -156,12 +156,15 @@
             </p>
 
             <div class="field">
-                <label for="arquivo">Arquivo</label>
-                <input id="arquivo"
-                       name="Arquivo"
-                       type="text"
-                       maxlength="300"
-                       required>
+                <label for="cameraInput">Foto</label>
+                <input id="cameraInput"
+                       type="file"
+                       accept="image/*"
+                       capture="environment"
+                       hidden>
+
+                <button id="cameraButton" type="button">Usar câmera</button>
+                <small id="cameraStatus" role="status" aria-live="polite"></small>
             </div>
 
             <div class="field">
@@ -191,29 +194,56 @@
     </main>
 
     <script>
+            const cameraInput = document.getElementById("cameraInput");
+            const cameraButton = document.getElementById("cameraButton");
+            const cameraStatus = document.getElementById("cameraStatus");
             const form = document.getElementById("formCadastro");
             const status = document.getElementById("status");
             const submitButton = document.getElementById("submitButton");
             const locationButton = document.getElementById("getLocationButton");
             const locationStatus = document.getElementById("locationStatus");
-            var geodata;
+var idRua;
+var idBairro;
+var idCidade;
+var idEstado;
+var idImage;
+
             var latitude;
             var longitude;
 
           form.addEventListener("submit", async (event) => {
-            event.preventDefault();
+              event.preventDefault();
+
+              var geodata = {
+                  IdRua: idRua,
+                  IdBairro: idBairro,
+                  IdCidade: idCidade,
+                  IdEstado: idEstado,
+                  IdImage: idImage
+              }
 
             if (!latitude || !longitude) {
                 status.textContent = "Obtenha a localização antes de enviar o cadastro.";
                 status.className = "error";
                 return;
-            }
+              }
+
+              if (!idImage) {
+                  status.textContent = "Tire e envie uma foto antes de enviar o cadastro.";
+                  status.className = "error";
+                  return;
+              }
 
               const payload = {
-                Geodata: geodata,
+                  Geodata: {
+                      IdRua: idRua,
+                      IdBairro: idBairro,
+                      IdCidade: idCidade,
+                      IdEstado: idEstado,
+                      IdImage: idImage
+                  },
                 Latitude: latitude,
                 Longitude: longitude,
-                Arquivo: form.elements.Arquivo.value.trim(),
                 Email: form.elements.Email.value.trim(),
                 NumContato: form.elements.NumContato.value.trim(),
                 Data: new Date().toISOString()
@@ -280,7 +310,10 @@
                             if (!result.nomeRua || !result.nomeBairro) {
                                 throw new Error("O endereço retornado não contém rua ou bairro.");
                             }
-                            geodata = result.geodata;
+                            idRua = result.geodata.idRua;
+                            idBairro = result.geodata.idBairro;
+                            idCidade = result.geodata.idCidade;
+                            idEstado = result.geodata.idEstado;
                             form.elements.Bairro.value = result.nomeBairro.slice(0, 80);
                             form.elements.Rua.value = result.nomeRua.slice(0, 80);
 
@@ -314,6 +347,47 @@
                     }
                 );
             });
+
+            cameraButton.addEventListener("click", () => {
+                cameraInput.click();
+            });
+
+            cameraInput.addEventListener("change", async () => {
+                const file = cameraInput.files?.[0];
+                if (!file) return;
+
+                uploadedFileId = "";
+                cameraButton.disabled = true;
+                cameraStatus.textContent = "Enviando foto…";
+
+                try {
+                    const data = new FormData();
+                    data.append("file", file);
+
+                    const response = await fetch("/UploadImage/", {
+                        method: "POST",
+                        body: data
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`O servidor respondeu com status ${response.status}.`);
+                    }
+
+                    const result = await response.json();
+                    if (!result.id) {
+                        throw new Error("O servidor não retornou o identificador do arquivo.");
+                    }
+
+                    idImage = result.id;
+                    cameraStatus.textContent = "Foto enviada.";
+                } catch (error) {
+                    cameraStatus.textContent = `Não foi possível enviar a foto. ${error.message}`;
+                } finally {
+                    cameraButton.disabled = false;
+                    cameraInput.value = "";
+                }
+            });
+
     </script>
 </body>
 </html>

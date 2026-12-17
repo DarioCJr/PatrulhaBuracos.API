@@ -13,9 +13,7 @@ namespace Entities
     {
         [Required]
         public int IdGeoData { get; set; }
-        [Required]
-        [StringLength(300)]
-        public string Arquivo { get; set; }
+
         [Required]
         [StringLength(80)]
         public string Email { get; set; }
@@ -25,5 +23,6 @@ namespace Entities
         public DateTime Data { get; set; } = DateTime.UtcNow;
         [ForeignKey(nameof(IdGeoData))]
         public Geodata Geodata { get; set; } = null!;
+
     }
 }

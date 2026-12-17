@@ -96,7 +96,7 @@ namespace PatrulhaBuracos.API
                 options.AddSlidingWindowLimiter("sliding", options =>
                 {
                     options.PermitLimit = 5;
-                    options.Window = TimeSpan.FromSeconds(10);
+                    options.Window = TimeSpan.FromSeconds(3);
                     options.SegmentsPerWindow = 2;
                     options.QueueProcessingOrder = System.Threading.RateLimiting.QueueProcessingOrder.OldestFirst;
                     options.QueueLimit = 2;
@@ -122,6 +122,7 @@ namespace PatrulhaBuracos.API
             builder.Services.AddScoped<IMultipolygonRepository, MultipolygonRepository>();
             builder.Services.AddScoped<ILineRepository, LineRepository>();
             builder.Services.AddScoped<IPointRepository, PointRepository>();
+            builder.Services.AddScoped<IImageRepository, ImageRepository>();
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
             builder.Services.AddScoped<ITokenService, TokenService>();
 

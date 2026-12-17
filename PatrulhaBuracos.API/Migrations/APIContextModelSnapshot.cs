@@ -31,11 +31,6 @@ namespace PatrulhaBuracos.API.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Arquivo")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("varchar(300)");
-
                     b.Property<DateTime>("Data")
                         .HasColumnType("datetime");
 
@@ -430,6 +425,9 @@ namespace PatrulhaBuracos.API.Migrations
                     b.Property<int>("IdEstado")
                         .HasColumnType("int");
 
+                    b.Property<Guid>("IdImage")
+                        .HasColumnType("char(36)");
+
                     b.Property<int>("IdRua")
                         .HasColumnType("int");
 
@@ -447,9 +445,30 @@ namespace PatrulhaBuracos.API.Migrations
 
                     b.HasIndex("IdEstado");
 
+                    b.HasIndex("IdImage");
+
                     b.HasIndex("IdRua");
 
                     b.ToTable("Geobank");
+                });
+
+            modelBuilder.Entity("PatrulhaBuracos.API.Domain.Entities.Image", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Images");
                 });
 
             modelBuilder.Entity("Point", b =>
@@ -600,6 +619,12 @@ namespace PatrulhaBuracos.API.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("PatrulhaBuracos.API.Domain.Entities.Image", "Image")
+                        .WithMany()
+                        .HasForeignKey("IdImage")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("Line", "Line")
                         .WithMany()
                         .HasForeignKey("IdRua")
@@ -607,6 +632,8 @@ namespace PatrulhaBuracos.API.Migrations
                         .IsRequired();
 
                     b.Navigation("CityMultipolygon");
+
+                    b.Navigation("Image");
 
                     b.Navigation("Line");
 

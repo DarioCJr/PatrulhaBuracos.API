@@ -17,7 +17,7 @@ namespace PatrulhaBuracos.API.Controllers
 {
     [Route("[controller]")]
     [ApiController]
-    [EnableRateLimiting("fixed")]
+    [EnableRateLimiting("sliding")]
     public class FormController : ControllerBase
     {
 
@@ -27,8 +27,15 @@ namespace PatrulhaBuracos.API.Controllers
         private readonly IMultipolygonRepository _multipolygonRepository;
         private readonly ILineRepository _lineRepository;
         private readonly IPointRepository _pointRepository;
+        private readonly IImageRepository _imageRepository;
 
-        public FormController(IUnitOfWork uof, IFormRepository formRepository, IGeodataRepository geodataRepository, IMultipolygonRepository multipolygonRepository, ILineRepository lineRepository, IPointRepository pointRepository)
+
+
+
+        private const long MaxBytes = 5 * 1024 * 1024;
+        private readonly string _storagePath = "/var/app-data/images";
+
+        public FormController(IUnitOfWork uof, IFormRepository formRepository, IGeodataRepository geodataRepository, IMultipolygonRepository multipolygonRepository, ILineRepository lineRepository, IPointRepository pointRepository, IImageRepository imageRepository)
         {
             _uof = uof;
             _formRepository = formRepository;
@@ -36,9 +43,8 @@ namespace PatrulhaBuracos.API.Controllers
             _multipolygonRepository = multipolygonRepository;
             _lineRepository = lineRepository;
             _pointRepository = pointRepository;
+            _imageRepository = imageRepository;
         }
-
-
 
 
 
@@ -89,6 +95,28 @@ namespace PatrulhaBuracos.API.Controllers
 
             return Ok(geodata);
         }
+        [HttpGet("/Geodata/Names/{id}", Name = "ObterGeodataNames")]
+
+        public async Task<ActionResult<string[]>> GetGeodataNames(int id)
+        {
+
+            var geodata = _geodataRepository.GetGeodata(id);
+
+            if (geodata is null)
+                return NotFound();
+
+            var line = _lineRepository.GetLine(geodata.IdRua);
+            var point = _pointRepository.GetPoint(geodata.IdBairro);
+            var city = _multipolygonRepository.GetMultipolygon(geodata.IdCidade);
+            var state = _multipolygonRepository.GetMultipolygon(geodata.IdEstado);
+
+            if (line is null || point is null || city is null || state is null)
+                return NotFound();
+
+            string[] geodataNames = [line.Name, point.Name, city.Name, state.Name];
+
+            return Ok(geodataNames);
+        }
         //[Authorize]
         [HttpGet("/Geodata/Filter", Name = "FiltrarGeodata")]
         public async Task<ActionResult<IEnumerable<Geodata>>> FilterGeodata(
@@ -101,23 +129,7 @@ namespace PatrulhaBuracos.API.Controllers
         public async Task<ActionResult<IEnumerable<Geodata>>> NameFilterGeodata(
                                                                             [FromQuery] ReverseDTO? search)
         {
-            //IEnumerable<Geodata> query;
-            ////Rua
-            // query = (from g in await _geodataRepository.GetAll()
-            //                              where _lineRepository.GetLine(g.IdRua).Name.StartsWith(search.NomeRua ?? "")
-            //                              select g);
-            ////Bairro
-            //query = query.Concat(from g in await _geodataRepository.GetAll()
-            //             where _pointRepository.GetPoint(g.IdBairro).Name.StartsWith(search.NomeBairro ?? "")
-            //                     select g);
-            ////Cidade
-            //query = query.Concat(from g in await _geodataRepository.GetAll()
-            //             where _multipolygonRepository.GetMultipolygon(g.IdCidade).Name.StartsWith(search.NomeCidade ?? "")
-            //                     select g);
-            ////Estado
-            //query = query.Concat(from g in await _geodataRepository.GetAll()
-            //             where _multipolygonRepository.GetMultipolygon(g.IdEstado).Name.StartsWith(search.NomeEstado ?? "")
-            //                     select g);
+
             bool ifsearch = search == null;
             bool nomeRua = search.NomeRua == null;
             bool nomeBairro = search.NomeBairro == null;
@@ -125,7 +137,7 @@ namespace PatrulhaBuracos.API.Controllers
             bool nomeEstado = search.NomeEstado == null;
 
             IEnumerable<Geodata> query;
-
+            // Isso deveria estar apenas em um repositorio? Como?
             query = (
                        from g in await _geodataRepository.GetAll()
 
@@ -205,6 +217,7 @@ namespace PatrulhaBuracos.API.Controllers
                 IdBairro = form.Geodata.IdBairro ?? 0,
                 IdCidade = form.Geodata.IdCidade ?? 0,
                 IdEstado = form.Geodata.IdEstado ?? 0,
+                IdImage = form.Geodata.IdImage,
                 Longitude = form.Longitude,
                 Latitude = form.Latitude
             });
@@ -213,7 +226,6 @@ namespace PatrulhaBuracos.API.Controllers
 
                 new Form
                 {
-                    Arquivo = form.Arquivo,
                     Email = form.Email,
                     NumContato = form.NumContato,
                     Geodata = await geodataCriada
@@ -229,6 +241,46 @@ namespace PatrulhaBuracos.API.Controllers
             return new CreatedAtRouteResult("ObterFormAsync", new { id = formCriado.Id }, formCriado);
         }
 
+        [HttpPost("/UploadImage/")]
+        [RequestSizeLimit(MaxBytes)]
+        public async Task<IActionResult> Upload(
+        [FromForm] IFormFile file,
+        CancellationToken cancellationToken)
+        {
+
+            Directory.CreateDirectory(_storagePath);
+
+            var id = Guid.NewGuid();
+            var path = Path.Combine(_storagePath, id.ToString("N") + ".img");
+
+           var image = new Image { Id = id , ContentType = file.ContentType, StorageKey = file.Name + ".report"};
+
+            var newImage = _imageRepository.Create(image);
+
+            await using (var output = System.IO.File.Create(path))
+            {
+                await file.CopyToAsync(output, cancellationToken);
+            }
+
+            _uof.Commit();
+
+            return CreatedAtAction(nameof(Download), new { newImage.Id }, newImage);
+        }
+
+        [HttpGet("/DownloadImage/{id:guid}")]
+        public IActionResult Download(Guid id)
+        {
+            // Check authorization for this image here.
+            var path = Path.Combine(_storagePath, id.ToString("N") + ".img");
+
+            var image = _imageRepository.GetImage(id);
+
+            if (!System.IO.File.Exists(path))
+                return NotFound();
+
+            // Use the detected/recorded image type, not a client-provided value.
+            return PhysicalFile(path, image.ContentType);
+        }
 
         //[Authorize]
         [HttpPut("{id}")]

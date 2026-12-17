@@ -13,6 +13,7 @@ namespace Infra.Context
     {
         public APIContext(DbContextOptions<APIContext> options) : base(options) { }
         public DbSet<Form> Forms { get; set; }
+        public DbSet<Image> Images { get; set; }
         public DbSet<ApplicationUser> Users { get; set; }
         public DbSet<Geodata> Geobank { get; set; }
 
