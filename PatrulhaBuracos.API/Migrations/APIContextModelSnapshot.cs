@@ -39,17 +39,12 @@ namespace PatrulhaBuracos.API.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("varchar(80)");
 
-                    b.Property<int>("IdGeoData")
-                        .HasColumnType("int");
-
                     b.Property<string>("NumContato")
                         .IsRequired()
                         .HasMaxLength(11)
                         .HasColumnType("varchar(11)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("IdGeoData");
 
                     b.ToTable("Forms");
                 });
@@ -425,6 +420,9 @@ namespace PatrulhaBuracos.API.Migrations
                     b.Property<int>("IdEstado")
                         .HasColumnType("int");
 
+                    b.Property<int>("IdForm")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("IdImage")
                         .HasColumnType("char(36)");
 
@@ -437,6 +435,9 @@ namespace PatrulhaBuracos.API.Migrations
                     b.Property<float>("Longitude")
                         .HasColumnType("float");
 
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("IdBairro");
@@ -444,6 +445,8 @@ namespace PatrulhaBuracos.API.Migrations
                     b.HasIndex("IdCidade");
 
                     b.HasIndex("IdEstado");
+
+                    b.HasIndex("IdForm");
 
                     b.HasIndex("IdImage");
 
@@ -537,17 +540,6 @@ namespace PatrulhaBuracos.API.Migrations
                     b.HasDiscriminator().HasValue("ApplicationUser");
                 });
 
-            modelBuilder.Entity("Entities.Form", b =>
-                {
-                    b.HasOne("PatrulhaBuracos.API.Domain.Entities.Geodata", "Geodata")
-                        .WithMany()
-                        .HasForeignKey("IdGeoData")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Geodata");
-                });
-
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -619,6 +611,12 @@ namespace PatrulhaBuracos.API.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Entities.Form", "Form")
+                        .WithMany()
+                        .HasForeignKey("IdForm")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("PatrulhaBuracos.API.Domain.Entities.Image", "Image")
                         .WithMany()
                         .HasForeignKey("IdImage")
@@ -632,6 +630,8 @@ namespace PatrulhaBuracos.API.Migrations
                         .IsRequired();
 
                     b.Navigation("CityMultipolygon");
+
+                    b.Navigation("Form");
 
                     b.Navigation("Image");
 

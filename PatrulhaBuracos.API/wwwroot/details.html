@@ -1,0 +1,283 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Report details</title>
+    <style>
+        body {
+            max-width: 760px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            font: 16px/1.5 system-ui, sans-serif;
+            color: #222;
+        }
+
+        section {
+            margin: 1.5rem 0;
+            padding: 1rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        dl {
+            display: grid;
+            grid-template-columns: 160px 1fr;
+            gap: 0.5rem;
+        }
+
+        dt {
+            font-weight: 600;
+        }
+
+        dd {
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+
+        label {
+            display: block;
+            margin: 0.75rem 0;
+        }
+
+        input, textarea, button {
+            box-sizing: border-box;
+            display: block;
+            width: 100%;
+            margin-top: 0.25rem;
+            padding: 0.6rem;
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            max-width: 180px;
+        }
+
+        img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        [role="alert"] {
+            color: #b00020;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Report details</h1>
+        <p id="status" role="status">Loading…</p>
+
+        <section>
+            <h2>Form</h2>
+            <dl>
+                <dt>Email</dt>
+                <dd id="formEmail">—</dd>
+                <dt>Contact number</dt>
+                <dd id="formPhone">—</dd>
+                <dt>Submitted</dt>
+                <dd id="formDate">—</dd>
+            </dl>
+        </section>
+
+        <section>
+            <h2>Location</h2>
+            <dl>
+                <dt>Street</dt>
+                <dd id="street">—</dd>
+                <dt>Neighborhood</dt>
+                <dd id="neighborhood">—</dd>
+                <dt>City</dt>
+                <dd id="city">—</dd>
+                <dt>State</dt>
+                <dd id="state">—</dd>
+            </dl>
+        </section>
+
+        <section id="imageSection" hidden>
+            <h2>Image</h2>
+            <img id="reportImage" alt="Image attached to this report">
+        </section>
+
+        <section>
+            <h2>Geodata status</h2>
+            <form id="statusForm">
+                <label>
+                    Status
+                    <select name="status" required>
+                        <option value="0">Aberto</option>
+                        <option value="1">Analizado</option>
+                        <option value="2">Completo</option>
+                    </select>
+                </label>
+                <button type="submit">Update status</button>
+            </form>
+            <p id="statusUpdateStatus" role="status"></p>
+        </section>
+
+        <section>
+            <h2>Send an email</h2>
+            <form id="emailForm">
+                <label>
+                    Recipient
+                    <input name="to" type="email" required>
+                </label>
+                <label>
+                    Subject
+                    <input name="subject" type="text" required>
+                </label>
+                <label>
+                    Message
+                    <textarea name="message" rows="5" required></textarea>
+                </label>
+                <button type="submit">Send email</button>
+            </form>
+            <p id="emailStatus" role="status"></p>
+        </section>
+    </main>
+
+    <script>const API_BASE = "https://localhost:7272"; // Change to your API URL
+    const params = new URLSearchParams(window.location.search);
+
+    const formId = params.get("formId");
+    const geodataId = params.get("geodataId");
+    const imageId = params.get("imageId");
+
+    const setText = (id, value) => {
+      document.getElementById(id).textContent = value ?? "—";
+    };
+
+    async function loadDetails() {
+        const status = document.getElementById("status");
+
+        const [formResponse, namesResponse, geodataResponse] = await Promise.all([
+            fetch(`${API_BASE}/Form/${encodeURIComponent(formId)}`),
+            fetch(`${API_BASE}/Geodata/Names/${encodeURIComponent(geodataId)}`),
+            fetch(`${API_BASE}/Geodata/${encodeURIComponent(geodataId)}`)
+        ]);
+
+        if (!formResponse.ok) {
+            throw new Error(`Could not load form (${formResponse.status}).`);
+        }
+        if (!namesResponse.ok) {
+            throw new Error(`Could not load location (${namesResponse.status}).`);
+        }
+        if (!geodataResponse.ok) {
+            throw new Error(`Could not load geodata (${geodataResponse.status}).`);
+        }
+
+      if (!formId || !geodataId) {
+        status.textContent = "Missing formId or geodataId in the page URL.";
+        status.setAttribute("role", "alert");
+        return;
+
+          const form = await formResponse.json();
+          const names = await namesResponse.json();
+          const geodata = await geodataResponse.json();
+
+          document.querySelector('#statusForm [name="status"]').value =
+              String(geodata.status ?? geodata.Status);
+      }
+
+        //
+        document.getElementById("statusForm").addEventListener("submit", async event => {
+            event.preventDefault();
+
+            const form = event.currentTarget; // Save it before awaiting
+            const message = document.getElementById("statusUpdateStatus");
+            message.textContent = "Updating…";
+
+            try {
+                const selectedStatus = Number(new FormData(form).get("status"));
+                const response = await fetch(
+                    `${API_BASE}/Geodata/${encodeURIComponent(geodataId)}`,
+                    {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ status: Number(selectedStatus) })
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(`Status update failed (${response.status}).`);
+                }
+
+                message.textContent = "Status updated.";
+            } catch (error) {
+                message.textContent = error.message || "Could not update status.";
+            }
+        });
+
+
+      try {
+        const [formResponse, namesResponse] = await Promise.all([
+          fetch(`${API_BASE}/Form/${encodeURIComponent(formId)}`),
+          fetch(`${API_BASE}/Geodata/Names/${encodeURIComponent(geodataId)}`)
+        ]);
+
+        if (!formResponse.ok) {
+          throw new Error(`Could not load form (${formResponse.status}).`);
+        }
+        if (!namesResponse.ok) {
+          throw new Error(`Could not load location (${namesResponse.status}).`);
+        }
+
+        const form = await formResponse.json();
+        const names = await namesResponse.json();
+
+        setText("formEmail", form.email);
+        setText("formPhone", form.numContato);
+        setText("formDate", form.data ? new Date(form.data).toLocaleString() : "—");
+
+        setText("street", names[0]);
+        setText("neighborhood", names[1]);
+        setText("city", names[2]);
+        setText("state", names[3]);
+
+        // names[4] is the form date from your names endpoint.
+        // The form endpoint above is used to display the date instead.
+
+        if (imageId) {
+          document.getElementById("reportImage").src =
+            `${API_BASE}/DownloadImage/${encodeURIComponent(imageId)}`;
+          document.getElementById("imageSection").hidden = false;
+        }
+
+        status.textContent = "";
+      } catch (error) {
+        status.textContent = error.message || "Could not load report details.";
+        status.setAttribute("role", "alert");
+      }
+    }
+
+    document.getElementById("emailForm").addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const emailStatus = document.getElementById("emailStatus");
+      const values = Object.fromEntries(new FormData(event.currentTarget));
+
+      try {
+        // Replace this route with an email-sending endpoint you implement.
+        const response = await fetch(`${API_BASE}/Email/Send`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...values,
+            formId,
+            geodataId
+          })
+        });
+
+        if (!response.ok) throw new Error("The email could not be sent.");
+
+        emailStatus.textContent = "Email sent.";
+        event.currentTarget.reset();
+      } catch (error) {
+        emailStatus.textContent = error.message || "Failed to send email.";
+      }
+    });
+
+    loadDetails();</script>
+</body>
+</html>

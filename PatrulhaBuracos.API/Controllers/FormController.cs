@@ -10,6 +10,7 @@ using PatrulhaBuracos.API.Domain.Entities;
 using PatrulhaBuracos.API.Domain.Interface.Repositories.Generic;
 using PatrulhaBuracos.API.Domain.Interface.Repositories;
 using PatrulhaBuracos.API.Domain.Entities.DTOs;
+using PatrulhaBuracos.API.Domain.Entities.Enumerator;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
@@ -109,11 +110,12 @@ namespace PatrulhaBuracos.API.Controllers
             var point = _pointRepository.GetPoint(geodata.IdBairro);
             var city = _multipolygonRepository.GetMultipolygon(geodata.IdCidade);
             var state = _multipolygonRepository.GetMultipolygon(geodata.IdEstado);
+            var data = _formRepository.GetForm(geodata.IdForm).Data;
 
             if (line is null || point is null || city is null || state is null)
                 return NotFound();
 
-            string[] geodataNames = [line.Name, point.Name, city.Name, state.Name];
+            string[] geodataNames = [line.Name, point.Name, city.Name, state.Name, data.ToString()];
 
             return Ok(geodataNames);
         }
@@ -129,8 +131,6 @@ namespace PatrulhaBuracos.API.Controllers
         public async Task<ActionResult<IEnumerable<Geodata>>> NameFilterGeodata(
                                                                             [FromQuery] ReverseDTO? search)
         {
-
-            bool ifsearch = search == null;
             bool nomeRua = search.NomeRua == null;
             bool nomeBairro = search.NomeBairro == null;
             bool nomeCidade = search.NomeEstado == null;
@@ -147,6 +147,42 @@ namespace PatrulhaBuracos.API.Controllers
                        _multipolygonRepository.GetMultipolygon(g.IdCidade).Name.StartsWith(search.NomeCidade ?? " ") ||
                        _multipolygonRepository.GetMultipolygon(g.IdEstado).Name.StartsWith(search.NomeEstado ?? " ")
                        )
+                       select g
+                       );
+
+            return Ok(query);
+        }
+        [HttpGet("/Geodata/Date", Name = "FiltrarDataGeodata")]
+        public async Task<ActionResult<IEnumerable<Geodata>>> DateFilterGeodata(
+                                                                            [FromQuery] DateTime? search)
+        {
+            bool Data = search == null;
+
+            IEnumerable<Geodata> query;
+            // Isso deveria estar apenas em um repositorio? Como?
+            query = (
+                       from g in await _geodataRepository.GetAll()
+
+                       where (Data) ||
+                       _formRepository.GetForm(g.IdForm).Data < search    
+                       select g
+                       );
+
+            return Ok(query);
+        }
+        [HttpGet("/Geodata/Status", Name = "FiltrarStatusGeodata")]
+        public async Task<ActionResult<IEnumerable<Geodata>>> StatusFilterGeodata(
+                                                                            [FromQuery] GeodataStatus? search)
+        {
+            bool Status = search == null;
+
+            IEnumerable<Geodata> query;
+            // Isso deveria estar apenas em um repositorio? Como?
+            query = (
+                       from g in await _geodataRepository.GetAll()
+
+                       where (Status) ||
+                       g.Status == search    
                        select g
                        );
 
@@ -211,8 +247,23 @@ namespace PatrulhaBuracos.API.Controllers
         public async Task<ActionResult> Post(FormDTO form)
         {
 
+
+
+            var formCriado = _formRepository.CreateAsync(
+
+                new Form
+                {
+                    Email = form.Email,
+                    NumContato = form.NumContato
+
+                }
+
+
+                );
+
             var geodataCriada = _geodataRepository.CreateAsync(new Geodata
             {
+                Form = await formCriado,
                 IdRua = form.Geodata.IdRua ?? 0,
                 IdBairro = form.Geodata.IdBairro ?? 0,
                 IdCidade = form.Geodata.IdCidade ?? 0,
@@ -221,19 +272,6 @@ namespace PatrulhaBuracos.API.Controllers
                 Longitude = form.Longitude,
                 Latitude = form.Latitude
             });
-
-            var formCriado = _formRepository.CreateAsync(
-
-                new Form
-                {
-                    Email = form.Email,
-                    NumContato = form.NumContato,
-                    Geodata = await geodataCriada
-
-                }
-
-
-                );
 
 
             await _uof.CommitAsync();
@@ -294,6 +332,25 @@ namespace PatrulhaBuracos.API.Controllers
             _uof.CommitAsync();
             return Ok(form);
         }
+        [HttpPatch("/Geodata/{id}")]
+        public ActionResult<Geodata> UpdateStatus(
+            int id,
+            [FromBody] UpdateGeodataStatusRequest request)
+        {
+
+            var geodata = _geodataRepository.GetGeodata(id);
+
+            if (geodata is null)
+                return NotFound();
+
+            geodata.Status = request.Status;
+
+            _geodataRepository.Update(geodata);
+            _uof.Commit();
+
+            return Ok(geodata);
+        }
+
 
         //[Authorize]
         [HttpDelete("{id}")]
